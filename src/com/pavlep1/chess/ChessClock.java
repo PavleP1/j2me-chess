@@ -24,9 +24,13 @@ final class ChessClock {
         running = true;
     }
 
-    void stop() {
-        update(1);
+    void stop(int side) {
+        update(side);
         running = false;
+    }
+
+    void tick(int side) {
+        update(side);
     }
 
     void movePlayed(int nextSide) {
@@ -45,7 +49,6 @@ final class ChessClock {
     }
 
     long remaining(int side) {
-        update(side);
         return side == 1 ? whiteMillis : blackMillis;
     }
 
