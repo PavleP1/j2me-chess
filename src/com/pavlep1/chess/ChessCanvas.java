@@ -214,10 +214,10 @@ final class ChessCanvas extends Canvas {
     }
 
     private boolean isSelect(int keyCode) {
-        return keyCode==KEY_NUM5 || keyCode==KEY_NUM1 || keyCode==KEY_NUM3 ||
-            keyCode==KEY_NUM7 || keyCode==KEY_NUM9 || keyCode==KEY_NUM0 ||
-            action==FIRE || keyCode==KEY_NUM8 && false ||
-            keyCode==KEY_NUM2 && false || keyCode==KEY_NUM4 && false ||
-            keyCode==KEY_NUM6 && false || keyCode==10 || keyCode==13;
-    }
+        if (keyCode == KEY_NUM5 || keyCode == 10 || keyCode == 13) return true;
+        try {
+            return getGameAction(keyCode) == FIRE;
+        } catch (IllegalArgumentException ignored) {
+            return false;
+        }
 }
