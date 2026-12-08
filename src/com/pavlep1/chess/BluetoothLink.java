@@ -25,9 +25,9 @@ final class BluetoothLink implements DiscoveryListener {
     private DataInputStream input;
     private DataOutputStream output;
     private final Vector foundDevices = new Vector();
-    private boolean inquiryFinished;
-    private boolean searchFinished;
-    private String discoveredUrl;
+    private volatile boolean inquiryFinished;
+    private volatile boolean searchFinished;
+    private volatile String discoveredUrl;
 
     String host() throws Exception {
         LocalDevice local = LocalDevice.getLocalDevice();
@@ -52,14 +52,18 @@ final class BluetoothLink implements DiscoveryListener {
         inquiryFinished = false;
         if (!agent.startInquiry(DiscoveryAgent.GIAC, this))
             throw new Exception("Bluetooth inquiry could not start");
-        while (!inquiryFinished) Thread.sleep(200);
+        int waits = 0;
+        while (!inquiryFinished && waits < 100) { Thread.sleep(200); waits++; }
+        if (!inquiryFinished) throw new Exception("Bluetooth discovery timed out");
         int i;
         for (i = 0; i < foundDevices.size(); i++) {
             RemoteDevice device = (RemoteDevice) foundDevices.elementAt(i);
             searchFinished = false;
             discoveredUrl = null;
             agent.searchServices(null, new UUID[] { new UUID(SERVICE_UUID, false) }, device, this);
-            while (!searchFinished) Thread.sleep(200);
+            waits = 0;
+            while (!searchFinished && waits < 50) { Thread.sleep(200); waits++; }
+            if (!searchFinished) continue;
             if (discoveredUrl != null) {
                 join(discoveredUrl);
                 return;
