@@ -27,7 +27,7 @@ final class ChessCanvas extends Canvas {
     private int selected = 12;
     private int origin = -1;
     private Vector targets = new Vector();
-    private boolean classicTheme;
+    private int themeIndex;
     private boolean t9Mode;
     private String message = "White to move";
     private boolean vsComputer;
@@ -103,7 +103,7 @@ final class ChessCanvas extends Canvas {
         g.drawString("SETTINGS", w / 2, 8, Graphics.TOP | Graphics.HCENTER);
         g.setColor(WHITE);
         g.setFont(Font.getFont(Font.FACE_SYSTEM, Font.STYLE_PLAIN, Font.SIZE_MEDIUM));
-        g.drawString("Board theme: " + (classicTheme ? "Classic" : "Dark"),
+        g.drawString("Board theme: " + themeName(),
                 10, h / 3, Graphics.TOP);
         g.drawString("Keypad: " + (t9Mode ? "T9" : "Auto / QWERTY"),
                 10, h / 3 + 30, Graphics.TOP);
@@ -113,6 +113,22 @@ final class ChessCanvas extends Canvas {
         g.drawString("LEFT/RIGHT or 4/6: change", 10, h - 38, Graphics.TOP);
         g.drawString("UP/DOWN: choose setting", 10, h - 54, Graphics.TOP);
         g.drawString("0 / BACK: return", 10, h - 20, Graphics.TOP);
+    }
+
+
+    private String themeName() {
+        String[] names = {"Dark", "Classic", "Green", "Blue", "Purple", "Mono"};
+        return names[themeIndex];
+    }
+
+    private int lightSquare() {
+        int[] colors = {0xD8DDE5, 0xF0DDB4, 0xEEEDD5, 0xDDEAF4, 0xE7DDF1, 0xE0E0E0};
+        return colors[themeIndex];
+    }
+
+    private int darkSquare() {
+        int[] colors = {0x536477, 0x986B45, 0x769656, 0x527FA3, 0x78628F, 0x606060};
+        return colors[themeIndex];
     }
 
     private void drawGame(Graphics g, int w, int h) {
@@ -139,8 +155,7 @@ final class ChessCanvas extends Canvas {
                 int x = x0 + f * cell;
                 int y = y0 + (7 - r) * cell;
                 boolean light = ((f + r) & 1) == 0;
-                g.setColor(light ? (classicTheme ? 0xF0DDB4 : 0xD8DDE5)
-                                 : (classicTheme ? 0x986B45 : 0x536477));
+                g.setColor(light ? lightSquare() : darkSquare());
                 g.fillRect(x, y, cell, cell);
 
                 if (sq == selected || sq == origin) {
@@ -287,7 +302,7 @@ final class ChessCanvas extends Canvas {
             }
         } else if (screen == SCREEN_SETTINGS) {
             if (action == LEFT || keyCode == KEY_NUM4 || action == RIGHT || keyCode == KEY_NUM6) {
-                if (menuIndex == 0) classicTheme = !classicTheme;
+                if (menuIndex == 0) themeIndex = (themeIndex + 1) % 6;
                 else if (menuIndex == 1) t9Mode = !t9Mode;
                 else aiLevel = aiLevel == 5 ? 1 : aiLevel + 1;
             } else if (action == UP || keyCode == KEY_NUM2) menuIndex = 0;
@@ -301,7 +316,7 @@ final class ChessCanvas extends Canvas {
                 selected = 12;
                 origin = -1;
                 targets.removeAllElements();
-            } else if (keyCode == KEY_STAR) classicTheme = !classicTheme;
+            } else if (keyCode == KEY_STAR) themeIndex = (themeIndex + 1) % 6;
             else if (keyCode == KEY_POUND) t9Mode = !t9Mode;
             else if (keyCode == KEY_NUM7 || keyCode == 'u' || keyCode == 'U') undoMove();
             else if (keyCode == KEY_NUM9 || keyCode == 'h' || keyCode == 'H') showHint();
