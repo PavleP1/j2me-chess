@@ -35,6 +35,8 @@ final class ChessCanvas extends Canvas {
     private int aiLevel = 2;
     private final ChessAI ai = new ChessAI();
     private String lastMove = "";
+    private final ChessClock clock = new ChessClock(10);
+    private final Vector moveHistory = new Vector();
 
     private int animFrom = -1;
     private int animTo = -1;
@@ -174,12 +176,15 @@ final class ChessCanvas extends Canvas {
             g.drawString("*: theme", infoX, y0 + 90, Graphics.TOP);
             g.drawString("2/4/6/8 move", infoX, y0 + 108, Graphics.TOP);
             g.drawString("7: undo  9: hint", infoX, y0 + 126, Graphics.TOP);
+            g.drawString("1: save  3: load", infoX, y0 + 142, Graphics.TOP);
             if (lastMove.length() > 0) g.drawString(lastMove, infoX, y0 + 144, Graphics.TOP);
+            g.drawString("W " + clock.display(1), infoX, y0 + 162, Graphics.TOP);
+            g.drawString("B " + clock.display(-1), infoX, y0 + 178, Graphics.TOP);
             if (aiThinking) g.drawString("AI thinking...", infoX, y0 + 162, Graphics.TOP);
         } else {
             g.drawString(message, w / 2, 2, Graphics.TOP | Graphics.HCENTER);
             g.setFont(Font.getFont(Font.FACE_SYSTEM, Font.STYLE_PLAIN, Font.SIZE_SMALL));
-            g.drawString("5: select  7: undo  9: hint", w / 2, h - 17,
+            g.drawString("7: undo 9: hint 1: save 3: load", w / 2, h - 17,
                     Graphics.BOTTOM | Graphics.HCENTER);
             g.drawString(engine.turn == 1 ? "WHITE TO MOVE" : "BLACK TO MOVE",
                     w / 2, h - 2, Graphics.BOTTOM | Graphics.HCENTER);
@@ -289,6 +294,8 @@ final class ChessCanvas extends Canvas {
             else if (keyCode == KEY_POUND) t9Mode = !t9Mode;
             else if (keyCode == KEY_NUM7 || keyCode == 'u' || keyCode == 'U') undoMove();
             else if (keyCode == KEY_NUM9 || keyCode == 'h' || keyCode == 'H') showHint();
+            else if (keyCode == KEY_NUM1 || keyCode == 's' || keyCode == 'S') message = GameStore.save(engine) ? "Game saved" : "Save failed";
+            else if (keyCode == KEY_NUM3 || keyCode == 'l' || keyCode == 'L') { if (GameStore.load(engine)) { origin = -1; targets.removeAllElements(); message = "Game loaded"; updateStatus(); } else message = "No saved game"; }
             else if (action == UP || keyCode == KEY_NUM2) moveCursor(0, 1);
             else if (action == DOWN || keyCode == KEY_NUM8) moveCursor(0, -1);
             else if (action == LEFT || keyCode == KEY_NUM4) moveCursor(-1, 0);
@@ -300,6 +307,9 @@ final class ChessCanvas extends Canvas {
 
     private void startGame(boolean computer) {
         engine.reset();
+        clock.reset(10);
+        clock.start();
+        moveHistory.removeAllElements();
         vsComputer = computer;
         aiThinking = false;
         lastMove = "";
@@ -326,6 +336,8 @@ final class ChessCanvas extends Canvas {
             int from = origin, to = selected;
             if (engine.play(from, to)) {
                 lastMove = squareName(from) + "-" + squareName(to);
+                moveHistory.addElement(lastMove);
+                clock.movePlayed(engine.turn);
                 origin = -1;
                 targets.removeAllElements();
                 updateStatus();
@@ -377,6 +389,8 @@ final class ChessCanvas extends Canvas {
                     int piece = engine.board[move.from];
                     lastMove = squareName(move.from) + "-" + squareName(move.to);
                     engine.play(move);
+                    moveHistory.addElement(lastMove);
+                    clock.movePlayed(engine.turn);
                     updateStatus();
                     aiThinking = false;
                     animate(move.from, move.to, piece);
@@ -394,7 +408,9 @@ final class ChessCanvas extends Canvas {
             if (vsComputer && engine.turn == -1) engine.undo();
             origin = -1;
             targets.removeAllElements();
-            lastMove = "";
+            if (moveHistory.size() > 0) moveHistory.removeElementAt(moveHistory.size() - 1);
+            if (vsComputer && engine.turn == 1 && moveHistory.size() > 0) moveHistory.removeElementAt(moveHistory.size() - 1);
+            lastMove = moveHistory.size() > 0 ? (String) moveHistory.lastElement() : "";
             aiThinking = false;
             updateStatus();
         }
