@@ -38,6 +38,7 @@ final class ChessCanvas extends Canvas {
     private boolean vsComputer;
     private boolean vsBluetooth;
     private boolean btConnected;
+    private int btLocalSide = 1;
     private BluetoothLink bluetooth;
     private boolean aiThinking;
     private int aiLevel = 2;
@@ -90,7 +91,7 @@ final class ChessCanvas extends Canvas {
                 h < 260 ? Font.SIZE_MEDIUM : Font.SIZE_LARGE));
         g.drawString("J2ME CHESS", w / 2, Math.max(8, h / 8),
                 Graphics.TOP | Graphics.HCENTER);
-        String[] items = {tr("Play vs computer", "Protiv kompjutera"), tr("Two players", "Dva igraca"), tr("Bluetooth host", "Bluetooth igra"), tr("Tutorial", "Uputstvo"), tr("Statistics", "Statistika"), tr("Settings", "Podesavanja"), tr("Exit", "Izlaz")};
+        String[] items = {tr("Play vs computer", "Protiv kompjutera"), tr("Two players", "Dva igraca"), tr("Bluetooth host", "Bluetooth host"), tr("Bluetooth join", "Bluetooth pridruzi se"), tr("Tutorial", "Uputstvo"), tr("Statistics", "Statistika"), tr("Settings", "Podesavanja"), tr("Exit", "Izlaz")};
         int y = h / 2 - (h < 260 ? 22 : 30);
         g.setFont(Font.getFont(Font.FACE_SYSTEM, Font.STYLE_PLAIN, Font.SIZE_MEDIUM));
         int i;
@@ -391,15 +392,16 @@ final class ChessCanvas extends Canvas {
         int action = 0;
         try { action = getGameAction(keyCode); } catch (IllegalArgumentException ignored) { }
         if (screen == SCREEN_MENU) {
-            if (action == UP || keyCode == KEY_NUM2) menuIndex = (menuIndex + 6) % 7;
-            else if (action == DOWN || keyCode == KEY_NUM8) menuIndex = (menuIndex + 1) % 7;
+            if (action == UP || keyCode == KEY_NUM2) menuIndex = (menuIndex + 7) % 8;
+            else if (action == DOWN || keyCode == KEY_NUM8) menuIndex = (menuIndex + 1) % 8;
             else if (isSelect(keyCode)) {
                 if (menuIndex == 0) startGame(true);
                 else if (menuIndex == 1) startGame(false);
                 else if (menuIndex == 2) startBluetoothHost();
-                else if (menuIndex == 3) { menuIndex = 0; screen = SCREEN_TUTORIAL; }
-                else if (menuIndex == 4) screen = SCREEN_STATS;
-                else if (menuIndex == 5) { menuIndex = 0; screen = SCREEN_SETTINGS; }
+                else if (menuIndex == 3) startBluetoothJoin();
+                else if (menuIndex == 4) { menuIndex = 0; screen = SCREEN_TUTORIAL; }
+                else if (menuIndex == 5) screen = SCREEN_STATS;
+                else if (menuIndex == 6) { menuIndex = 0; screen = SCREEN_SETTINGS; }
                 else midlet.exit();
             }
         } else if (screen == SCREEN_SETTINGS) {
@@ -432,7 +434,7 @@ final class ChessCanvas extends Canvas {
                 origin = -1;
                 targets.removeAllElements();
             } else if (keyCode == 'v' || keyCode == 'V') screen = SCREEN_HISTORY;
-            else if (resultRecorded || (vsBluetooth && (!btConnected || engine.turn != 1))) { }
+            else if (resultRecorded || (vsBluetooth && (!btConnected || engine.turn != btLocalSide))) { }
             else if (keyCode == KEY_STAR) themeIndex = (themeIndex + 1) % 6;
             else if (keyCode == KEY_POUND) t9Mode = !t9Mode;
             else if (keyCode == KEY_NUM7 || keyCode == 'u' || keyCode == 'U') undoMove();
@@ -455,6 +457,7 @@ final class ChessCanvas extends Canvas {
         moveHistory.removeAllElements();
         vsComputer = computer;
         vsBluetooth = false;
+        btLocalSide = 1;
         btConnected = false;
         if (bluetooth != null) bluetooth.close();
         bluetooth = null;
@@ -473,6 +476,7 @@ final class ChessCanvas extends Canvas {
     private void startBluetoothHost() {
         startGame(false);
         vsBluetooth = true;
+        btLocalSide = 1;
         btConnected = false;
         message = "Bluetooth: waiting for Android";
         bluetooth = new BluetoothLink();
@@ -486,7 +490,7 @@ final class ChessCanvas extends Canvas {
                     repaint();
                     while (screen == SCREEN_GAME && bluetooth == link) {
                         int[] move = link.receiveMove();
-                        if (engine.turn != -1 || !engine.play(move[0], move[1])) {
+                        if (engine.turn != -btLocalSide || !engine.play(move[0], move[1])) {
                             message = "Rejected remote move";
                             repaint();
                             continue;
@@ -502,6 +506,46 @@ final class ChessCanvas extends Canvas {
                 } catch (Exception e) {
                     btConnected = false;
                     message = "Bluetooth unavailable / disconnected";
+                    repaint();
+                }
+            }
+        });
+        worker.start();
+    }
+
+
+    private void startBluetoothJoin() {
+        startGame(false);
+        vsBluetooth = true;
+        btLocalSide = -1;
+        btConnected = false;
+        message = "Searching for J2ME Chess";
+        bluetooth = new BluetoothLink();
+        final BluetoothLink link = bluetooth;
+        Thread worker = new Thread(new Runnable() {
+            public void run() {
+                try {
+                    link.discoverAndJoin();
+                    btConnected = true;
+                    message = "Connected - play Black";
+                    repaint();
+                    while (screen == SCREEN_GAME && bluetooth == link) {
+                        int[] move = link.receiveMove();
+                        if (engine.turn != -btLocalSide || !engine.play(move[0], move[1])) {
+                            message = "Rejected remote move";
+                            repaint();
+                            continue;
+                        }
+                        lastMove = squareName(move[0]) + "-" + squareName(move[1]);
+                        addHistory(lastMove);
+                        clock.movePlayed(engine.turn);
+                        playMoveSound();
+                        updateStatus();
+                        animate(move[0], move[1], engine.board[move[1]]);
+                    }
+                } catch (Exception e) {
+                    btConnected = false;
+                    message = "No Bluetooth chess host found";
                     repaint();
                 }
             }
