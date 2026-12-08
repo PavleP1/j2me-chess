@@ -23,7 +23,7 @@ final class BluetoothLink {
     String host() throws Exception {
         LocalDevice local = LocalDevice.getLocalDevice();
         local.setDiscoverable(DiscoveryAgent.GIAC);
-        String url = "btspp://localhost:" + SERVICE_UUID + ";name=J2MEChess;authenticate=false;encrypt=false";
+        String url = "btspp://localhost:" + SERVICE_UUID + ";name=J2MEChess;authenticate=true;encrypt=false";
         notifier = (StreamConnectionNotifier) Connector.open(url);
         connection = notifier.acceptAndOpen();
         openStreams();
