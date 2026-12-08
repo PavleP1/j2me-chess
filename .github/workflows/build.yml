@@ -53,6 +53,7 @@ jobs:
           MIDlet-Permissions: javax.microedition.io.Connector.bluetooth.client, javax.microedition.io.Connector.bluetooth.server
           EOF
           jar tf dist/j2me-chess.jar
+          jar tf dist/j2me-chess.jar | grep -q 'com/pavlep1/chess/pieces.png'
       - name: Upload installable files
         uses: actions/upload-artifact@v4
         with:
