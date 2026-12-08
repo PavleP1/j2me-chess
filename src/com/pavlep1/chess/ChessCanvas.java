@@ -17,6 +17,7 @@ final class ChessCanvas extends Canvas {
     private static final int SCREEN_SETTINGS = 2;
     private static final int SCREEN_STATS = 3;
     private static final int SCREEN_TUTORIAL = 4;
+    private static final int SCREEN_HISTORY = 5;
 
     private static final int BACKGROUND = 0x171B22;
     private static final int WHITE = 0xF5F0E6;
@@ -79,6 +80,7 @@ final class ChessCanvas extends Canvas {
         else if (screen == SCREEN_SETTINGS) drawSettings(g, w, h);
         else if (screen == SCREEN_STATS) drawStats(g, w, h);
         else if (screen == SCREEN_TUTORIAL) drawTutorial(g, w, h);
+        else if (screen == SCREEN_HISTORY) drawHistory(g, w, h);
         else drawGame(g, w, h);
     }
 
@@ -139,6 +141,24 @@ final class ChessCanvas extends Canvas {
         g.setColor(0xA8B0BC);
         g.drawString(tr("4/6 change  2/8 select", "4/6 menjaj  2/8 izbor"), 8, h - 31, Graphics.TOP);
         g.drawString(tr("0 / BACK: return", "0 / NAZAD: povratak"), 8, h - 15, Graphics.TOP);
+    }
+
+
+    private void drawHistory(Graphics g, int w, int h) {
+        g.setColor(GOLD);
+        g.setFont(Font.getFont(Font.FACE_SYSTEM, Font.STYLE_BOLD, Font.SIZE_MEDIUM));
+        g.drawString(tr("MOVE HISTORY", "ISTORIJA POTEZA"), w / 2, 8, Graphics.TOP | Graphics.HCENTER);
+        g.setColor(WHITE);
+        g.setFont(Font.getFont(Font.FACE_SYSTEM, Font.STYLE_PLAIN, Font.SIZE_SMALL));
+        int start = Math.max(0, moveHistory.size() - 12);
+        int i, y = 35;
+        for (i = start; i < moveHistory.size(); i++) {
+            g.drawString((i + 1) + ". " + (String) moveHistory.elementAt(i), 14, y, Graphics.TOP);
+            y += 15;
+        }
+        if (moveHistory.size() == 0) g.drawString(tr("No moves yet", "Jos nema poteza"), w / 2, h / 2, Graphics.TOP | Graphics.HCENTER);
+        g.setColor(0xA8B0BC);
+        g.drawString(tr("0 / BACK: return", "0 / NAZAD: povratak"), w / 2, h - 8, Graphics.BOTTOM | Graphics.HCENTER);
     }
 
     private void drawStats(Graphics g, int w, int h) {
@@ -275,7 +295,7 @@ final class ChessCanvas extends Canvas {
             g.drawString("*: theme", infoX, y0 + 90, Graphics.TOP);
             g.drawString("2/4/6/8 move", infoX, y0 + 108, Graphics.TOP);
             g.drawString("7: undo  9: hint", infoX, y0 + 126, Graphics.TOP);
-            g.drawString("1: save  3: load", infoX, y0 + 142, Graphics.TOP);
+            g.drawString("1: save  3: load  V: history", infoX, y0 + 142, Graphics.TOP);
             if (lastMove.length() > 0) g.drawString(lastMove, infoX, y0 + 144, Graphics.TOP);
             g.drawString("W " + clock.display(1), infoX, y0 + 162, Graphics.TOP);
             g.drawString("B " + clock.display(-1), infoX, y0 + 178, Graphics.TOP);
@@ -283,7 +303,7 @@ final class ChessCanvas extends Canvas {
         } else {
             g.drawString(message, w / 2, 2, Graphics.TOP | Graphics.HCENTER);
             g.setFont(Font.getFont(Font.FACE_SYSTEM, Font.STYLE_PLAIN, Font.SIZE_SMALL));
-            g.drawString("7: undo 9: hint 1: save 3: load", w / 2, h - 17,
+            g.drawString("7: undo 9: hint 1: save 3: load V: history", w / 2, h - 17,
                     Graphics.BOTTOM | Graphics.HCENTER);
             g.drawString(engine.turn == 1 ? "WHITE TO MOVE" : "BLACK TO MOVE",
                     w / 2, h - 2, Graphics.BOTTOM | Graphics.HCENTER);
@@ -394,13 +414,15 @@ final class ChessCanvas extends Canvas {
             } else if (action == UP || keyCode == KEY_NUM2) menuIndex = Math.max(0, menuIndex - 1);
             else if (action == DOWN || keyCode == KEY_NUM8) menuIndex = Math.min(7, menuIndex + 1);
             else if (keyCode == KEY_NUM0 || keyCode == -8) { screen = SCREEN_MENU; menuIndex = 0; }
+        } else if (screen == SCREEN_HISTORY) {
+            if (keyCode == KEY_NUM0 || keyCode == -8 || isSelect(keyCode)) screen = SCREEN_GAME;
         } else if (screen == SCREEN_STATS) {
             if (keyCode == KEY_NUM0 || keyCode == -8 || isSelect(keyCode)) screen = SCREEN_MENU;
         } else if (screen == SCREEN_TUTORIAL) {
             if (action == UP || keyCode == KEY_NUM2) menuIndex = (menuIndex + 3) % 4;
             else if (action == DOWN || keyCode == KEY_NUM8) menuIndex = (menuIndex + 1) % 4;
             else if (keyCode == KEY_NUM0 || keyCode == -8 || isSelect(keyCode)) { screen = SCREEN_MENU; menuIndex = 0; }
-        } else if (!animating && !aiThinking && (!vsBluetooth || (btConnected && engine.turn == 1))) {
+        } else if (!animating && !aiThinking && !resultRecorded && (!vsBluetooth || (btConnected && engine.turn == 1))) {
             if (keyCode == KEY_NUM0 || keyCode == -8 || action == GAME_A) {
                 clock.stop(engine.turn);
                 clockTicker = false;
@@ -413,7 +435,8 @@ final class ChessCanvas extends Canvas {
             else if (keyCode == KEY_NUM7 || keyCode == 'u' || keyCode == 'U') undoMove();
             else if (keyCode == KEY_NUM9 || keyCode == 'h' || keyCode == 'H') showHint();
             else if (keyCode == KEY_NUM1 || keyCode == 's' || keyCode == 'S') message = GameStore.save(engine) ? "Game saved" : "Save failed";
-            else if (keyCode == KEY_NUM3 || keyCode == 'l' || keyCode == 'L') { if (GameStore.load(engine)) { origin = -1; targets.removeAllElements(); message = "Game loaded"; updateStatus(); } else message = "No saved game"; }
+            else if (keyCode == KEY_NUM3 || keyCode == 'l' || keyCode == 'L') { if (GameStore.load(engine)) { origin = -1; targets.removeAllElements(); resultRecorded = false; message = "Game loaded"; updateStatus(); } else message = "No saved game"; }
+            else if (keyCode == 'v' || keyCode == 'V') screen = SCREEN_HISTORY;
             else if (action == UP || keyCode == KEY_NUM2) moveCursor(0, 1);
             else if (action == DOWN || keyCode == KEY_NUM8) moveCursor(0, -1);
             else if (action == LEFT || keyCode == KEY_NUM4) moveCursor(-1, 0);
@@ -467,7 +490,7 @@ final class ChessCanvas extends Canvas {
                             continue;
                         }
                         lastMove = squareName(move[0]) + "-" + squareName(move[1]);
-                        moveHistory.addElement(lastMove);
+                        addHistory(lastMove);
                         clock.movePlayed(engine.turn);
                         playMoveSound();
                         updateStatus();
@@ -572,7 +595,7 @@ final class ChessCanvas extends Canvas {
     }
 
     private void startComputerTurn() {
-        if (!vsComputer || engine.turn != -1 || aiThinking || screen != SCREEN_GAME) return;
+        if (!vsComputer || engine.turn != -1 || aiThinking || resultRecorded || screen != SCREEN_GAME) return;
         if (engine.status() != 0) return;
         aiThinking = true;
         Thread worker = new Thread(new Runnable() {
@@ -596,6 +619,12 @@ final class ChessCanvas extends Canvas {
             }
         });
         worker.start();
+    }
+
+
+    private void addHistory(String move) {
+        moveHistory.addElement(move);
+        if (moveHistory.size() > 80) moveHistory.removeElementAt(0);
     }
 
     private void undoMove() {
