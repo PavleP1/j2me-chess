@@ -422,7 +422,7 @@ final class ChessCanvas extends Canvas {
             if (action == UP || keyCode == KEY_NUM2) menuIndex = (menuIndex + 3) % 4;
             else if (action == DOWN || keyCode == KEY_NUM8) menuIndex = (menuIndex + 1) % 4;
             else if (keyCode == KEY_NUM0 || keyCode == -8 || isSelect(keyCode)) { screen = SCREEN_MENU; menuIndex = 0; }
-        } else if (!animating && !aiThinking && !resultRecorded && (!vsBluetooth || (btConnected && engine.turn == 1))) {
+        } else if (!animating && !aiThinking && (!vsBluetooth || (btConnected && engine.turn == 1))) {
             if (keyCode == KEY_NUM0 || keyCode == -8 || action == GAME_A) {
                 clock.stop(engine.turn);
                 clockTicker = false;
@@ -430,13 +430,14 @@ final class ChessCanvas extends Canvas {
                 selected = 12;
                 origin = -1;
                 targets.removeAllElements();
-            } else if (keyCode == KEY_STAR) themeIndex = (themeIndex + 1) % 6;
+            } else if (keyCode == 'v' || keyCode == 'V') screen = SCREEN_HISTORY;
+            else if (resultRecorded) { }
+            else if (keyCode == KEY_STAR) themeIndex = (themeIndex + 1) % 6;
             else if (keyCode == KEY_POUND) t9Mode = !t9Mode;
             else if (keyCode == KEY_NUM7 || keyCode == 'u' || keyCode == 'U') undoMove();
             else if (keyCode == KEY_NUM9 || keyCode == 'h' || keyCode == 'H') showHint();
             else if (keyCode == KEY_NUM1 || keyCode == 's' || keyCode == 'S') message = GameStore.save(engine) ? "Game saved" : "Save failed";
             else if (keyCode == KEY_NUM3 || keyCode == 'l' || keyCode == 'L') { if (GameStore.load(engine)) { origin = -1; targets.removeAllElements(); resultRecorded = false; message = "Game loaded"; updateStatus(); } else message = "No saved game"; }
-            else if (keyCode == 'v' || keyCode == 'V') screen = SCREEN_HISTORY;
             else if (action == UP || keyCode == KEY_NUM2) moveCursor(0, 1);
             else if (action == DOWN || keyCode == KEY_NUM8) moveCursor(0, -1);
             else if (action == LEFT || keyCode == KEY_NUM4) moveCursor(-1, 0);
