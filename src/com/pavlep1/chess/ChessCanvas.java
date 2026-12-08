@@ -30,6 +30,11 @@ final class ChessCanvas extends Canvas {
     private boolean classicTheme;
     private boolean t9Mode;
     private String message = "White to move";
+    private boolean vsComputer;
+    private boolean aiThinking;
+    private int aiLevel = 2;
+    private final ChessAI ai = new ChessAI();
+    private String lastMove = "";
 
     private int animFrom = -1;
     private int animTo = -1;
@@ -61,7 +66,7 @@ final class ChessCanvas extends Canvas {
                 h < 260 ? Font.SIZE_MEDIUM : Font.SIZE_LARGE));
         g.drawString("J2ME CHESS", w / 2, Math.max(8, h / 8),
                 Graphics.TOP | Graphics.HCENTER);
-        String[] items = {"Play local game", "Settings", "Exit"};
+        String[] items = {"Play vs computer", "Two players", "Settings", "Exit"};
         int y = h / 2 - (h < 260 ? 22 : 30);
         g.setFont(Font.getFont(Font.FACE_SYSTEM, Font.STYLE_PLAIN, Font.SIZE_MEDIUM));
         int i;
@@ -92,9 +97,11 @@ final class ChessCanvas extends Canvas {
                 10, h / 3, Graphics.TOP);
         g.drawString("Keypad: " + (t9Mode ? "T9" : "Auto / QWERTY"),
                 10, h / 3 + 30, Graphics.TOP);
+        g.drawString("AI level: " + aiLevel + " / 5", 10, h / 3 + 60, Graphics.TOP);
         g.setColor(0xA8B0BC);
         g.setFont(Font.getFont(Font.FACE_SYSTEM, Font.STYLE_PLAIN, Font.SIZE_SMALL));
         g.drawString("LEFT/RIGHT or 4/6: change", 10, h - 38, Graphics.TOP);
+        g.drawString("UP/DOWN: choose setting", 10, h - 54, Graphics.TOP);
         g.drawString("0 / BACK: return", 10, h - 20, Graphics.TOP);
     }
 
@@ -165,11 +172,14 @@ final class ChessCanvas extends Canvas {
             g.drawString("5: move", infoX, y0 + 58, Graphics.TOP);
             g.drawString("0: menu", infoX, y0 + 74, Graphics.TOP);
             g.drawString("*: theme", infoX, y0 + 90, Graphics.TOP);
-            g.drawString("2/4/6/8", infoX, y0 + 108, Graphics.TOP);
+            g.drawString("2/4/6/8 move", infoX, y0 + 108, Graphics.TOP);
+            g.drawString("7: undo  9: hint", infoX, y0 + 126, Graphics.TOP);
+            if (lastMove.length() > 0) g.drawString(lastMove, infoX, y0 + 144, Graphics.TOP);
+            if (aiThinking) g.drawString("AI thinking...", infoX, y0 + 162, Graphics.TOP);
         } else {
             g.drawString(message, w / 2, 2, Graphics.TOP | Graphics.HCENTER);
             g.setFont(Font.getFont(Font.FACE_SYSTEM, Font.STYLE_PLAIN, Font.SIZE_SMALL));
-            g.drawString("5: select  0: menu  *: theme", w / 2, h - 17,
+            g.drawString("5: select  7: undo  9: hint", w / 2, h - 17,
                     Graphics.BOTTOM | Graphics.HCENTER);
             g.drawString(engine.turn == 1 ? "WHITE TO MOVE" : "BLACK TO MOVE",
                     w / 2, h - 2, Graphics.BOTTOM | Graphics.HCENTER);
@@ -253,20 +263,23 @@ final class ChessCanvas extends Canvas {
         int action = 0;
         try { action = getGameAction(keyCode); } catch (IllegalArgumentException ignored) { }
         if (screen == SCREEN_MENU) {
-            if (action == UP || keyCode == KEY_NUM2) menuIndex = (menuIndex + 2) % 3;
-            else if (action == DOWN || keyCode == KEY_NUM8) menuIndex = (menuIndex + 1) % 3;
+            if (action == UP || keyCode == KEY_NUM2) menuIndex = (menuIndex + 3) % 4;
+            else if (action == DOWN || keyCode == KEY_NUM8) menuIndex = (menuIndex + 1) % 4;
             else if (isSelect(keyCode)) {
-                if (menuIndex == 0) startGame();
-                else if (menuIndex == 1) screen = SCREEN_SETTINGS;
+                if (menuIndex == 0) startGame(true);
+                else if (menuIndex == 1) startGame(false);
+                else if (menuIndex == 2) { menuIndex = 0; screen = SCREEN_SETTINGS; }
                 else midlet.exit();
             }
         } else if (screen == SCREEN_SETTINGS) {
             if (action == LEFT || keyCode == KEY_NUM4 || action == RIGHT || keyCode == KEY_NUM6) {
-                if (menuIndex == 0) classicTheme = !classicTheme; else t9Mode = !t9Mode;
+                if (menuIndex == 0) classicTheme = !classicTheme;
+                else if (menuIndex == 1) t9Mode = !t9Mode;
+                else aiLevel = aiLevel == 5 ? 1 : aiLevel + 1;
             } else if (action == UP || keyCode == KEY_NUM2) menuIndex = 0;
-            else if (action == DOWN || keyCode == KEY_NUM8) menuIndex = 1;
-            else if (keyCode == KEY_NUM0 || keyCode == -8) screen = SCREEN_MENU;
-        } else if (!animating) {
+            else if (action == DOWN || keyCode == KEY_NUM8) menuIndex = Math.min(2, menuIndex + 1);
+            else if (keyCode == KEY_NUM0 || keyCode == -8) { screen = SCREEN_MENU; menuIndex = 0; }
+        } else if (!animating && !aiThinking) {
             if (keyCode == KEY_NUM0 || keyCode == -8 || action == GAME_A) {
                 screen = SCREEN_MENU;
                 selected = 12;
@@ -274,6 +287,8 @@ final class ChessCanvas extends Canvas {
                 targets.removeAllElements();
             } else if (keyCode == KEY_STAR) classicTheme = !classicTheme;
             else if (keyCode == KEY_POUND) t9Mode = !t9Mode;
+            else if (keyCode == KEY_NUM7 || keyCode == 'u' || keyCode == 'U') undoMove();
+            else if (keyCode == KEY_NUM9 || keyCode == 'h' || keyCode == 'H') showHint();
             else if (action == UP || keyCode == KEY_NUM2) moveCursor(0, 1);
             else if (action == DOWN || keyCode == KEY_NUM8) moveCursor(0, -1);
             else if (action == LEFT || keyCode == KEY_NUM4) moveCursor(-1, 0);
@@ -283,8 +298,11 @@ final class ChessCanvas extends Canvas {
         repaint();
     }
 
-    private void startGame() {
+    private void startGame(boolean computer) {
         engine.reset();
+        vsComputer = computer;
+        aiThinking = false;
+        lastMove = "";
         selected = 12;
         origin = -1;
         targets.removeAllElements();
@@ -307,6 +325,7 @@ final class ChessCanvas extends Canvas {
             int piece = engine.board[origin];
             int from = origin, to = selected;
             if (engine.play(from, to)) {
+                lastMove = squareName(from) + "-" + squareName(to);
                 origin = -1;
                 targets.removeAllElements();
                 updateStatus();
@@ -340,9 +359,55 @@ final class ChessCanvas extends Canvas {
                 }
                 animating = false;
                 repaint();
+                startComputerTurn();
             }
         });
         worker.start();
+    }
+
+
+    private void startComputerTurn() {
+        if (!vsComputer || engine.turn != -1 || aiThinking || screen != SCREEN_GAME) return;
+        if (engine.status() != 0) return;
+        aiThinking = true;
+        Thread worker = new Thread(new Runnable() {
+            public void run() {
+                Move move = ai.choose(engine.copy(), aiLevel);
+                if (move != null && screen == SCREEN_GAME) {
+                    int piece = engine.board[move.from];
+                    lastMove = squareName(move.from) + "-" + squareName(move.to);
+                    engine.play(move);
+                    updateStatus();
+                    aiThinking = false;
+                    animate(move.from, move.to, piece);
+                } else {
+                    aiThinking = false;
+                    repaint();
+                }
+            }
+        });
+        worker.start();
+    }
+
+    private void undoMove() {
+        if (engine.undo()) {
+            if (vsComputer && engine.turn == -1) engine.undo();
+            origin = -1;
+            targets.removeAllElements();
+            lastMove = "";
+            aiThinking = false;
+            updateStatus();
+        }
+    }
+
+    private void showHint() {
+        Move hint = ai.choose(engine.copy(), 1);
+        if (hint != null) message = "Hint: " + squareName(hint.from) + "-" + squareName(hint.to);
+    }
+
+    private String squareName(int square) {
+        String files = "abcdefgh";
+        return files.substring(square & 7, (square & 7) + 1) + (1 + (square >> 3));
     }
 
     private void updateStatus() {
