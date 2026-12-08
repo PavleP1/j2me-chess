@@ -92,17 +92,19 @@ final class ChessCanvas extends Canvas {
         g.drawString("J2ME CHESS", w / 2, Math.max(8, h / 8),
                 Graphics.TOP | Graphics.HCENTER);
         String[] items = {tr("Play vs computer", "Protiv kompjutera"), tr("Two players", "Dva igraca"), tr("Bluetooth host", "Bluetooth host"), tr("Bluetooth join", "Bluetooth pridruzi se"), tr("Tutorial", "Uputstvo"), tr("Statistics", "Statistika"), tr("Settings", "Podesavanja"), tr("Exit", "Izlaz")};
-        int y = h / 2 - (h < 260 ? 22 : 30);
-        g.setFont(Font.getFont(Font.FACE_SYSTEM, Font.STYLE_PLAIN, Font.SIZE_MEDIUM));
+        int rowGap = h < 260 ? 20 : 28;
+        int y = h < 260 ? 49 : 66;
+        g.setFont(Font.getFont(Font.FACE_SYSTEM, Font.STYLE_PLAIN,
+                h < 260 ? Font.SIZE_SMALL : Font.SIZE_MEDIUM));
         int i;
         for (i = 0; i < items.length; i++) {
             if (i == menuIndex) {
                 g.setColor(GOLD);
-                g.fillRoundRect(w / 2 - 75, y - 3, 150, 25, 7, 7);
+                g.fillRoundRect(w / 2 - 78, y - 2, 156, rowGap - 1, 6, 6);
                 g.setColor(BACKGROUND);
             } else g.setColor(WHITE);
             g.drawString(items[i], w / 2, y, Graphics.TOP | Graphics.HCENTER);
-            y += h < 260 ? 31 : 38;
+            y += rowGap;
         }
         g.setColor(0xA8B0BC);
         g.setFont(Font.getFont(Font.FACE_SYSTEM, Font.STYLE_PLAIN, Font.SIZE_SMALL));
