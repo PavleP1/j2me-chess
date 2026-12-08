@@ -54,3 +54,7 @@ GitHub Actions compiles the MIDlet, runs ProGuard and Java ME preverification, a
 ## Compatibility and testing
 
 Target platform: MIDP 2.0 / CLDC 1.1. The current layout is designed around 320x240 landscape and 240x320 portrait screens. Emulator and real Nokia E72 testing are still required to confirm actual rendering, keypad mappings, Bluetooth support, timing and performance. AI difficulty 5 is the most CPU-intensive setting; use lower levels if the phone slows down.
+
+
+### Visual presentation
+The Nokia build now uses pre-rendered marble and onyx piece artwork rather than geometric placeholder shapes. The board has a beveled frame and square highlights, and moves use a longer eased travel animation with a lift and destination ripple. The sprites are kept small for older Java ME phones.
