@@ -77,10 +77,11 @@ final class ChessEngine {
                 for (i = 0; i < pseudo.size(); i++) {
                     Move m = (Move) pseudo.elementAt(i);
                     int[] copy = copyBoard();
+                    int[] rights = copyRights();
                     int oldEp = enPassantSquare;
                     applyBoardMove(m);
                     boolean safe = !inCheck(turn);
-                    restoreBoard(copy, oldEp);
+                    restoreBoard(copy, oldEp, rights);
                     if (safe) result.addElement(m);
                 }
             }
@@ -296,10 +297,27 @@ final class ChessEngine {
         return copy;
     }
 
-    private void restoreBoard(int[] copy, int oldEp) {
+    private int[] copyRights() {
+        int[] r = new int[6];
+        r[0] = whiteKingMoved ? 1 : 0;
+        r[1] = blackKingMoved ? 1 : 0;
+        r[2] = whiteARookMoved ? 1 : 0;
+        r[3] = whiteHRookMoved ? 1 : 0;
+        r[4] = blackARookMoved ? 1 : 0;
+        r[5] = blackHRookMoved ? 1 : 0;
+        return r;
+    }
+
+    private void restoreBoard(int[] copy, int oldEp, int[] r) {
         int i;
         for (i=0;i<64;i++) board[i]=copy[i];
         enPassantSquare=oldEp;
+        whiteKingMoved = r[0] != 0;
+        blackKingMoved = r[1] != 0;
+        whiteARookMoved = r[2] != 0;
+        whiteHRookMoved = r[3] != 0;
+        blackARookMoved = r[4] != 0;
+        blackHRookMoved = r[5] != 0;
     }
 
     static int sign(int n) { return n < 0 ? -1 : (n > 0 ? 1 : 0); }
