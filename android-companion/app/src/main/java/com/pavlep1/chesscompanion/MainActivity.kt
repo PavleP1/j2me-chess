@@ -71,7 +71,7 @@ class MainActivity : Activity() {
         val cell = (resources.displayMetrics.widthPixels - 24) / 8
         for (row in 0..7) {
             for (file in 0..7) {
-                val square = (7 - row) * 8 + (7 - file)
+                val square = row * 8 + (7 - file)
                 val view = TextView(this).apply {
                     gravity = Gravity.CENTER
                     textSize = 28f
@@ -193,9 +193,7 @@ class MainActivity : Activity() {
             val view = squares[square] ?: continue
             val file = square % 8
             val rank = square / 8
-            val row = 7 - rank
-            val displayFile = 7 - file
-            val light = (row + displayFile) % 2 == 0
+            val light = (rank + file) % 2 == 0
             var background = if (light) 0xFFF0DDB4.toInt() else 0xFF986B45.toInt()
             val piece = engine.board[square]
             view.text = pieceGlyph(piece)
