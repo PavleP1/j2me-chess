@@ -21,11 +21,15 @@ jobs:
           java-version: '17'
           cache: maven
       - name: Compile project and resolve ProGuard
-        run: mvn --batch-mode --no-transfer-progress package dependency:build-classpath dependency:copy-dependencies -Dmdep.includeScope=compile -Dmdep.outputFile=target/runtime-classpath.txt -DincludeScope=compile -DoutputDirectory=target/me-libs
+        run: mvn --batch-mode --no-transfer-progress package dependency:build-classpath -Dmdep.includeScope=runtime -Dmdep.outputFile=target/runtime-classpath.txt
+      - name: Copy Java ME API libraries
+        run: mvn --batch-mode --no-transfer-progress dependency:copy-dependencies -DincludeScope=provided -DoutputDirectory=target/me-libs
+      - name: Copy ProGuard runtime libraries
+        run: mvn --batch-mode --no-transfer-progress dependency:copy-dependencies -DincludeScope=runtime -DoutputDirectory=target/runtime-libs
       - name: Convert and preverify for Java ME
         shell: bash
         run: |
-          CP="$(cat target/runtime-classpath.txt)"
+          CP="target/me-libs/*:target/runtime-libs/*:$(cat target/runtime-classpath.txt)"
           java -cp "$CP" proguard.ProGuard @proguard.conf
       - name: Assemble JAR and JAD
         shell: bash
