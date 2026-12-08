@@ -4,6 +4,8 @@ import java.util.Vector;
 import javax.microedition.lcdui.Canvas;
 import javax.microedition.lcdui.Graphics;
 import javax.microedition.lcdui.Font;
+import javax.microedition.lcdui.AlertType;
+import javax.microedition.lcdui.Display;
 
 /**
  * Responsive MIDP chess screen. Uses vector-drawn pieces so no external
@@ -13,6 +15,8 @@ final class ChessCanvas extends Canvas {
     private static final int SCREEN_MENU = 0;
     private static final int SCREEN_GAME = 1;
     private static final int SCREEN_SETTINGS = 2;
+    private static final int SCREEN_STATS = 3;
+    private static final int SCREEN_TUTORIAL = 4;
 
     private static final int BACKGROUND = 0x171B22;
     private static final int WHITE = 0xF5F0E6;
@@ -36,6 +40,12 @@ final class ChessCanvas extends Canvas {
     private BluetoothLink bluetooth;
     private boolean aiThinking;
     private int aiLevel = 2;
+    private boolean serbian;
+    private boolean boardFlipped;
+    private boolean soundOn = true;
+    private int clockMinutes = 10;
+    private int profileIndex;
+    private boolean resultRecorded;
     private final ChessAI ai = new ChessAI();
     private String lastMove = "";
     private final ChessClock clock = new ChessClock(10);
@@ -67,6 +77,8 @@ final class ChessCanvas extends Canvas {
         g.fillRect(0, 0, w, h);
         if (screen == SCREEN_MENU) drawMenu(g, w, h);
         else if (screen == SCREEN_SETTINGS) drawSettings(g, w, h);
+        else if (screen == SCREEN_STATS) drawStats(g, w, h);
+        else if (screen == SCREEN_TUTORIAL) drawTutorial(g, w, h);
         else drawGame(g, w, h);
     }
 
@@ -76,7 +88,7 @@ final class ChessCanvas extends Canvas {
                 h < 260 ? Font.SIZE_MEDIUM : Font.SIZE_LARGE));
         g.drawString("J2ME CHESS", w / 2, Math.max(8, h / 8),
                 Graphics.TOP | Graphics.HCENTER);
-        String[] items = {"Play vs computer", "Two players", "Bluetooth host", "Settings", "Exit"};
+        String[] items = {tr("Play vs computer", "Protiv kompjutera"), tr("Two players", "Dva igraca"), tr("Bluetooth host", "Bluetooth igra"), tr("Tutorial", "Uputstvo"), tr("Statistics", "Statistika"), tr("Settings", "Podesavanja"), tr("Exit", "Izlaz")};
         int y = h / 2 - (h < 260 ? 22 : 30);
         g.setFont(Font.getFont(Font.FACE_SYSTEM, Font.STYLE_PLAIN, Font.SIZE_MEDIUM));
         int i;
@@ -98,21 +110,83 @@ final class ChessCanvas extends Canvas {
     }
 
     private void drawSettings(Graphics g, int w, int h) {
+        String[] labels = {
+            tr("Theme", "Tema") + ": " + themeName(),
+            tr("Keypad", "Tastatura") + ": " + (t9Mode ? "T9" : "QWERTY"),
+            tr("AI level", "Nivo AI") + ": " + aiLevel + "/5",
+            tr("Language", "Jezik") + ": " + (serbian ? "Srpski" : "English"),
+            tr("Board flip", "Okreni tablu") + ": " + (boardFlipped ? tr("Yes", "Da") : tr("No", "Ne")),
+            tr("Sound", "Zvuk") + ": " + (soundOn ? tr("On", "Ukljucen") : tr("Off", "Iskljucen")),
+            tr("Clock", "Sat") + ": " + clockMinutes + " min",
+            tr("Profile", "Profil") + ": " + profileName()
+        };
         g.setColor(GOLD);
         g.setFont(Font.getFont(Font.FACE_SYSTEM, Font.STYLE_BOLD, Font.SIZE_MEDIUM));
-        g.drawString("SETTINGS", w / 2, 8, Graphics.TOP | Graphics.HCENTER);
+        g.drawString(tr("SETTINGS", "PODESAVANJA"), w / 2, 5, Graphics.TOP | Graphics.HCENTER);
+        int gap = Math.max(19, (h - 66) / labels.length);
+        int y = 27;
+        int i;
+        for (i = 0; i < labels.length; i++) {
+            if (i == menuIndex) {
+                g.setColor(GOLD);
+                g.fillRoundRect(5, y - 1, w - 10, gap - 1, 5, 5);
+                g.setColor(BACKGROUND);
+            } else g.setColor(WHITE);
+            g.setFont(Font.getFont(Font.FACE_SYSTEM, Font.STYLE_PLAIN, Font.SIZE_SMALL));
+            g.drawString(labels[i], 10, y, Graphics.TOP);
+            y += gap;
+        }
+        g.setColor(0xA8B0BC);
+        g.drawString(tr("4/6 change  2/8 select", "4/6 menjaj  2/8 izbor"), 8, h - 31, Graphics.TOP);
+        g.drawString(tr("0 / BACK: return", "0 / NAZAD: povratak"), 8, h - 15, Graphics.TOP);
+    }
+
+    private void drawStats(Graphics g, int w, int h) {
+        int[] values = GameStats.read(profileIndex);
+        g.setColor(GOLD);
+        g.setFont(Font.getFont(Font.FACE_SYSTEM, Font.STYLE_BOLD, Font.SIZE_MEDIUM));
+        g.drawString(tr("STATISTICS", "STATISTIKA"), w / 2, 12, Graphics.TOP | Graphics.HCENTER);
         g.setColor(WHITE);
         g.setFont(Font.getFont(Font.FACE_SYSTEM, Font.STYLE_PLAIN, Font.SIZE_MEDIUM));
-        g.drawString("Board theme: " + themeName(),
-                10, h / 3, Graphics.TOP);
-        g.drawString("Keypad: " + (t9Mode ? "T9" : "Auto / QWERTY"),
-                10, h / 3 + 30, Graphics.TOP);
-        g.drawString("AI level: " + aiLevel + " / 5", 10, h / 3 + 60, Graphics.TOP);
-        g.setColor(0xA8B0BC);
+        g.drawString(tr("Profile: ", "Profil: ") + profileName(), 12, h / 3 - 20, Graphics.TOP);
+        g.drawString(tr("Games: ", "Partije: ") + values[0], 12, h / 3 + 10, Graphics.TOP);
+        g.drawString(tr("White wins: ", "Bele pobede: ") + values[1], 12, h / 3 + 40, Graphics.TOP);
+        g.drawString(tr("Black wins: ", "Crne pobede: ") + values[2], 12, h / 3 + 70, Graphics.TOP);
+        g.drawString(tr("Draws: ", "Nereseno: ") + values[3], 12, h / 3 + 100, Graphics.TOP);
         g.setFont(Font.getFont(Font.FACE_SYSTEM, Font.STYLE_PLAIN, Font.SIZE_SMALL));
-        g.drawString("LEFT/RIGHT or 4/6: change", 10, h - 38, Graphics.TOP);
-        g.drawString("UP/DOWN: choose setting", 10, h - 54, Graphics.TOP);
-        g.drawString("0 / BACK: return", 10, h - 20, Graphics.TOP);
+        g.drawString(tr("0 / BACK: return", "0 / NAZAD: povratak"), w / 2, h - 8, Graphics.BOTTOM | Graphics.HCENTER);
+    }
+
+    private void drawTutorial(Graphics g, int w, int h) {
+        String[] titles = {tr("HOW TO PLAY", "KAKO SE IGRA"), tr("MOVEMENT", "KRETANJE"), tr("SPECIAL MOVES", "POSEBNI POTEZI"), tr("KEYS", "KONTROLE")};
+        String[][] pages = {
+            {tr("Capture the enemy king by", "Cilj je matirati protivnickog"), tr("checkmating it. White moves", "kralja. Beli igra prvi, zatim"), tr("first, then players alternate.", "se igraci smenjuju.")},
+            {tr("Select a piece with 5/ENTER.", "Izaberi figuru tasterom 5/ENTER."), tr("Green dots show legal empty", "Zelene tacke su slobodna"), tr("squares; red rings show captures.", "polja, crveni krugovi su uzimanja.")},
+            {tr("Castling protects the king.", "Rokada stiti kralja."), tr("Pawns can capture en passant.", "Pesaci mogu uzeti en passant."), tr("A pawn promotes to a queen.", "Pesak se pretvara u damu.")},
+            {tr("2/4/6/8 move the cursor.", "2/4/6/8 pomeraju kursor."), tr("7 undo, 9 hint, 1 save, 3 load.", "7 vrati, 9 savet, 1 snimi, 3 ucitaj."), tr("* changes theme; 0 opens menu.", "* menja temu; 0 otvara meni.")}
+        };
+        g.setColor(GOLD);
+        g.setFont(Font.getFont(Font.FACE_SYSTEM, Font.STYLE_BOLD, Font.SIZE_MEDIUM));
+        g.drawString(titles[menuIndex], w / 2, 12, Graphics.TOP | Graphics.HCENTER);
+        g.setColor(WHITE);
+        g.setFont(Font.getFont(Font.FACE_SYSTEM, Font.STYLE_PLAIN, Font.SIZE_SMALL));
+        int y = h / 3;
+        int i;
+        for (i = 0; i < pages[menuIndex].length; i++) {
+            g.drawString(pages[menuIndex][i], w / 2, y, Graphics.TOP | Graphics.HCENTER);
+            y += 22;
+        }
+        g.setColor(0xA8B0BC);
+        g.drawString("2/8: page   0: back", w / 2, h - 8, Graphics.BOTTOM | Graphics.HCENTER);
+    }
+
+    private String profileName() {
+        String[] names = {"Guest", "Player 2", "Player 3"};
+        return names[profileIndex];
+    }
+
+    private String tr(String english, String serbianText) {
+        return serbian ? serbianText : english;
     }
 
 
@@ -152,8 +226,10 @@ final class ChessCanvas extends Canvas {
         for (r = 0; r < 8; r++) {
             for (f = 0; f < 8; f++) {
                 sq = r * 8 + f;
-                int x = x0 + f * cell;
-                int y = y0 + (7 - r) * cell;
+                int displayF = boardFlipped ? 7 - f : f;
+                int displayR = boardFlipped ? 7 - r : r;
+                int x = x0 + displayF * cell;
+                int y = y0 + (7 - displayR) * cell;
                 boolean light = ((f + r) & 1) == 0;
                 g.setColor(light ? lightSquare() : darkSquare());
                 g.fillRect(x, y, cell, cell);
@@ -161,7 +237,7 @@ final class ChessCanvas extends Canvas {
                 if (sq == selected || sq == origin) {
                     g.setColor(GOLD);
                     g.fillRect(x, y, cell, cell);
-                    g.setColor(light ? 0xD8DDE5 : 0x536477);
+                    g.setColor(light ? lightSquare() : darkSquare());
                     g.drawRect(x + 1, y + 1, cell - 3, cell - 3);
                 }
 
@@ -215,10 +291,13 @@ final class ChessCanvas extends Canvas {
     }
 
     private void drawMovingPiece(Graphics g, int x0, int y0, int cell) {
-        int fromX = x0 + (animFrom & 7) * cell;
-        int fromY = y0 + (7 - (animFrom >> 3)) * cell;
-        int toX = x0 + (animTo & 7) * cell;
-        int toY = y0 + (7 - (animTo >> 3)) * cell;
+        int fromFile = animFrom & 7, fromRank = animFrom >> 3;
+        int toFile = animTo & 7, toRank = animTo >> 3;
+        if (boardFlipped) { fromFile = 7 - fromFile; fromRank = 7 - fromRank; toFile = 7 - toFile; toRank = 7 - toRank; }
+        int fromX = x0 + fromFile * cell;
+        int fromY = y0 + (7 - fromRank) * cell;
+        int toX = x0 + toFile * cell;
+        int toY = y0 + (7 - toRank) * cell;
         int x = fromX + (toX - fromX) * animFrame / 6;
         int y = fromY + (toY - fromY) * animFrame / 6;
         drawPiece(g, animPiece, x, y, cell);
@@ -291,23 +370,36 @@ final class ChessCanvas extends Canvas {
         int action = 0;
         try { action = getGameAction(keyCode); } catch (IllegalArgumentException ignored) { }
         if (screen == SCREEN_MENU) {
-            if (action == UP || keyCode == KEY_NUM2) menuIndex = (menuIndex + 4) % 5;
-            else if (action == DOWN || keyCode == KEY_NUM8) menuIndex = (menuIndex + 1) % 5;
+            if (action == UP || keyCode == KEY_NUM2) menuIndex = (menuIndex + 6) % 7;
+            else if (action == DOWN || keyCode == KEY_NUM8) menuIndex = (menuIndex + 1) % 7;
             else if (isSelect(keyCode)) {
                 if (menuIndex == 0) startGame(true);
                 else if (menuIndex == 1) startGame(false);
                 else if (menuIndex == 2) startBluetoothHost();
-                else if (menuIndex == 3) { menuIndex = 0; screen = SCREEN_SETTINGS; }
+                else if (menuIndex == 3) { menuIndex = 0; screen = SCREEN_TUTORIAL; }
+                else if (menuIndex == 4) screen = SCREEN_STATS;
+                else if (menuIndex == 5) { menuIndex = 0; screen = SCREEN_SETTINGS; }
                 else midlet.exit();
             }
         } else if (screen == SCREEN_SETTINGS) {
             if (action == LEFT || keyCode == KEY_NUM4 || action == RIGHT || keyCode == KEY_NUM6) {
                 if (menuIndex == 0) themeIndex = (themeIndex + 1) % 6;
                 else if (menuIndex == 1) t9Mode = !t9Mode;
-                else aiLevel = aiLevel == 5 ? 1 : aiLevel + 1;
+                else if (menuIndex == 2) aiLevel = aiLevel == 5 ? 1 : aiLevel + 1;
+                else if (menuIndex == 3) serbian = !serbian;
+                else if (menuIndex == 4) boardFlipped = !boardFlipped;
+                else if (menuIndex == 5) soundOn = !soundOn;
+                else if (menuIndex == 6) clockMinutes = clockMinutes == 5 ? 10 : (clockMinutes == 10 ? 15 : 5);
+                else profileIndex = (profileIndex + 1) % 3;
             } else if (action == UP || keyCode == KEY_NUM2) menuIndex = Math.max(0, menuIndex - 1);
-            else if (action == DOWN || keyCode == KEY_NUM8) menuIndex = Math.min(2, menuIndex + 1);
+            else if (action == DOWN || keyCode == KEY_NUM8) menuIndex = Math.min(7, menuIndex + 1);
             else if (keyCode == KEY_NUM0 || keyCode == -8) { screen = SCREEN_MENU; menuIndex = 0; }
+        } else if (screen == SCREEN_STATS) {
+            if (keyCode == KEY_NUM0 || keyCode == -8 || isSelect(keyCode)) screen = SCREEN_MENU;
+        } else if (screen == SCREEN_TUTORIAL) {
+            if (action == UP || keyCode == KEY_NUM2) menuIndex = (menuIndex + 3) % 4;
+            else if (action == DOWN || keyCode == KEY_NUM8) menuIndex = (menuIndex + 1) % 4;
+            else if (keyCode == KEY_NUM0 || keyCode == -8 || isSelect(keyCode)) { screen = SCREEN_MENU; menuIndex = 0; }
         } else if (!animating && !aiThinking && (!vsBluetooth || (btConnected && engine.turn == 1))) {
             if (keyCode == KEY_NUM0 || keyCode == -8 || action == GAME_A) {
                 clock.stop(engine.turn);
@@ -333,7 +425,7 @@ final class ChessCanvas extends Canvas {
 
     private void startGame(boolean computer) {
         engine.reset();
-        clock.reset(10);
+        clock.reset(clockMinutes);
         clock.start();
         moveHistory.removeAllElements();
         vsComputer = computer;
@@ -342,6 +434,7 @@ final class ChessCanvas extends Canvas {
         if (bluetooth != null) bluetooth.close();
         bluetooth = null;
         aiThinking = false;
+        resultRecorded = false;
         lastMove = "";
         selected = 12;
         origin = -1;
@@ -376,6 +469,7 @@ final class ChessCanvas extends Canvas {
                         lastMove = squareName(move[0]) + "-" + squareName(move[1]);
                         moveHistory.addElement(lastMove);
                         clock.movePlayed(engine.turn);
+                        playMoveSound();
                         updateStatus();
                         if (engine.status() != 0) { clock.stop(engine.turn); clockTicker = false; }
                         animate(move[0], move[1], engine.board[move[1]]);
@@ -391,6 +485,7 @@ final class ChessCanvas extends Canvas {
     }
 
     private void moveCursor(int df, int dr) {
+        if (boardFlipped) { df = -df; dr = -dr; }
         int f = (selected & 7) + df, r = (selected >> 3) + dr;
         if (ChessEngine.inside(f, r)) selected = r * 8 + f;
         if (origin < 0 && engine.board[selected] != 0 &&
@@ -408,6 +503,7 @@ final class ChessCanvas extends Canvas {
                 lastMove = squareName(from) + "-" + squareName(to);
                 moveHistory.addElement(lastMove);
                 clock.movePlayed(engine.turn);
+                playMoveSound();
                 origin = -1;
                 targets.removeAllElements();
                 updateStatus();
@@ -463,7 +559,8 @@ final class ChessCanvas extends Canvas {
                         clock.tick(engine.turn);
                         if (clock.expired(engine.turn)) {
                             clock.stop(engine.turn);
-                            message = engine.turn == 1 ? "White ran out of time" : "Black ran out of time";
+                            message = engine.turn == 1 ? tr("White ran out of time", "Beli je izgubio na vremenu") : tr("Black ran out of time", "Crni je izgubio na vremenu");
+                            recordResult(-engine.turn);
                             clockTicker = false;
                         }
                         repaint();
@@ -487,6 +584,7 @@ final class ChessCanvas extends Canvas {
                     engine.play(move);
                     moveHistory.addElement(lastMove);
                     clock.movePlayed(engine.turn);
+                    playMoveSound();
                     updateStatus();
                     if (engine.status() != 0) { clock.stop(engine.turn); clockTicker = false; }
                     aiThinking = false;
@@ -501,6 +599,7 @@ final class ChessCanvas extends Canvas {
     }
 
     private void undoMove() {
+        if (resultRecorded) return;
         if (engine.undo()) {
             if (vsComputer && engine.turn == -1) engine.undo();
             origin = -1;
@@ -526,12 +625,32 @@ final class ChessCanvas extends Canvas {
 
     private void updateStatus() {
         int status = engine.status();
-        if (status == 2) message = engine.turn == 1 ?
-                "Checkmate - Black wins" : "Checkmate - White wins";
-        else if (status == 1) message = "Draw - stalemate";
-        else if (engine.inCheck(engine.turn)) message = engine.turn == 1 ?
-                "White in check" : "Black in check";
-        else message = engine.turn == 1 ? "White to move" : "Black to move";
+        if (status == 2) {
+            message = engine.turn == 1 ? tr("Checkmate - Black wins", "Mat - Crni pobedjuje") :
+                    tr("Checkmate - White wins", "Mat - Beli pobedjuje");
+            recordResult(-engine.turn);
+        } else if (status == 1) {
+            message = tr("Draw - stalemate", "Nereseno - pat");
+            recordResult(0);
+        } else if (engine.inCheck(engine.turn)) message = engine.turn == 1 ?
+                tr("White in check", "Beli je u sahu") : tr("Black in check", "Crni je u sahu");
+        else message = engine.turn == 1 ? tr("White to move", "Beli je na potezu") : tr("Black to move", "Crni je na potezu");
+    }
+
+    private void recordResult(int winner) {
+        if (!resultRecorded) {
+            GameStats.record(profileIndex, winner);
+            resultRecorded = true;
+            clock.stop(engine.turn);
+            clockTicker = false;
+        }
+    }
+
+    private void playMoveSound() {
+        if (soundOn) {
+            try { AlertType.CONFIRMATION.playSound(Display.getDisplay(midlet)); }
+            catch (Exception ignored) { }
+        }
     }
 
     private boolean isSelect(int keyCode) {
