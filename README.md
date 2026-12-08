@@ -7,7 +7,12 @@ A lightweight Java ME chess game for classic Nokia phones, with the Nokia E72 as
 - MIDP 2.0 / CLDC 1.1 application
 - Responsive board layout for landscape and portrait screens
 - Vector-drawn chess pieces, legal-move dots, capture markers and move animation
-- Six board themes
+- Six board themes, board flipping and move animations
+- English / Serbian menu and tutorial text
+- Three local player profiles with persistent per-profile statistics
+- Built-in chess tutorial and move-history screen
+- Configurable 5, 10 or 15 minute clock
+- Optional move sound effects
 - QWERTY and T9 keypad navigation
 - Local two-player mode
 - Five selectable AI levels (lightweight alpha-beta search)
@@ -27,9 +32,10 @@ A lightweight Java ME chess game for classic Nokia phones, with the Nokia E72 as
 - 9 or H: show a move hint
 - 1 or S: save current position
 - 3 or L: load saved position
+- V: view move history
 - #: toggle keypad preference
 
-The main menu offers Play vs computer, Two players, Bluetooth host, Settings, and Exit.
+The main menu offers Play vs computer, Two players, Bluetooth host, Tutorial, Statistics, Settings, and Exit. Settings include theme, keypad mode, AI level, language, board orientation, sound, clock duration and profile.
 
 ## Bluetooth companion setup
 
