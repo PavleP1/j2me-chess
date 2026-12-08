@@ -1,0 +1,308 @@
+package com.pavlep1.chess;
+
+import java.util.Vector;
+
+/**
+ * Small, allocation-conscious chess rules engine.
+ * Board squares are numbered a1=0 through h8=63.
+ * White pieces are positive; black pieces are negative.
+ */
+final class ChessEngine {
+    static final int EMPTY = 0;
+    static final int PAWN = 1;
+    static final int KNIGHT = 2;
+    static final int BISHOP = 3;
+    static final int ROOK = 4;
+    static final int QUEEN = 5;
+    static final int KING = 6;
+
+    final int[] board = new int[64];
+    int turn = 1;
+    int enPassantSquare = -1;
+    boolean whiteKingMoved;
+    boolean blackKingMoved;
+    boolean whiteARookMoved;
+    boolean whiteHRookMoved;
+    boolean blackARookMoved;
+    boolean blackHRookMoved;
+    int halfMoves;
+
+    ChessEngine() {
+        reset();
+    }
+
+    void reset() {
+        int[] start = {
+            ROOK, KNIGHT, BISHOP, QUEEN, KING, BISHOP, KNIGHT, ROOK,
+            PAWN, PAWN, PAWN, PAWN, PAWN, PAWN, PAWN, PAWN
+        };
+        int i;
+        for (i = 0; i < 64; i++) board[i] = EMPTY;
+        for (i = 0; i < 8; i++) {
+            board[i] = start[i];
+            board[8 + i] = PAWN;
+            board[48 + i] = -PAWN;
+            board[56 + i] = -start[i];
+        }
+        turn = 1;
+        enPassantSquare = -1;
+        whiteKingMoved = false;
+        blackKingMoved = false;
+        whiteARookMoved = false;
+        whiteHRookMoved = false;
+        blackARookMoved = false;
+        blackHRookMoved = false;
+        halfMoves = 0;
+    }
+
+    Vector legalMovesFrom(int square) {
+        Vector all = legalMoves();
+        Vector result = new Vector();
+        int i;
+        for (i = 0; i < all.size(); i++) {
+            Move m = (Move) all.elementAt(i);
+            if (m.from == square) result.addElement(m);
+        }
+        return result;
+    }
+
+    Vector legalMoves() {
+        Vector result = new Vector();
+        int from;
+        for (from = 0; from < 64; from++) {
+            if (board[from] != 0 && sign(board[from]) == turn) {
+                Vector pseudo = new Vector();
+                generateFrom(from, pseudo);
+                int i;
+                for (i = 0; i < pseudo.size(); i++) {
+                    Move m = (Move) pseudo.elementAt(i);
+                    int[] copy = copyBoard();
+                    int oldEp = enPassantSquare;
+                    applyBoardMove(m);
+                    boolean safe = !inCheck(turn);
+                    restoreBoard(copy, oldEp);
+                    if (safe) result.addElement(m);
+                }
+            }
+        }
+        return result;
+    }
+
+    boolean play(Move m) {
+        Vector moves = legalMovesFrom(m.from);
+        int i;
+        for (i = 0; i < moves.size(); i++) {
+            Move legal = (Move) moves.elementAt(i);
+            if (legal.to == m.to && legal.promotion == m.promotion) {
+                applyBoardMove(legal);
+                turn = -turn;
+                halfMoves++;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    boolean play(int from, int to) {
+        Vector moves = legalMovesFrom(from);
+        int i;
+        for (i = 0; i < moves.size(); i++) {
+            Move m = (Move) moves.elementAt(i);
+            if (m.to == to) {
+                if (m.promotion != 0) m.promotion = QUEEN;
+                applyBoardMove(m);
+                turn = -turn;
+                halfMoves++;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    int status() {
+        Vector moves = legalMoves();
+        if (moves.size() == 0) return inCheck(turn) ? 2 : 1;
+        return 0;
+    }
+
+    boolean inCheck(int side) {
+        int king = -1;
+        int i;
+        for (i = 0; i < 64; i++) {
+            if (board[i] == side * KING) { king = i; break; }
+        }
+        if (king < 0) return true;
+        return attacked(king, -side);
+    }
+
+    boolean attacked(int square, int bySide) {
+        int file = square & 7;
+        int rank = square >> 3;
+        int pawnRank = rank - bySide;
+        if (pawnRank >= 0 && pawnRank < 8) {
+            if (file > 0 && board[pawnRank * 8 + file - 1] == bySide * PAWN) return true;
+            if (file < 7 && board[pawnRank * 8 + file + 1] == bySide * PAWN) return true;
+        }
+        int[] kf = {-2,-2,-1,-1,1,1,2,2};
+        int[] kr = {-1,1,-2,2,-2,2,-1,1};
+        for (i = 0; i < 8; i++) {
+            int f = file + kf[i], r = rank + kr[i];
+            if (inside(f,r) && board[r*8+f] == bySide * KNIGHT) return true;
+        }
+        int[] df = {-1,0,1,-1,1,-1,0,1};
+        int[] dr = {-1,-1,-1,0,0,1,1,1};
+        for (i = 0; i < 8; i++) {
+            int f = file + df[i], r = rank + dr[i], distance = 1;
+            while (inside(f,r)) {
+                int p = board[r*8+f];
+                if (p != 0) {
+                    if (sign(p) == bySide) {
+                        int type = abs(p);
+                        if (distance == 1 && type == KING) return true;
+                        if ((i < 4 && (type == BISHOP || type == QUEEN)) ||
+                            (i >= 4 && (type == ROOK || type == QUEEN))) return true;
+                    }
+                    break;
+                }
+                f += df[i]; r += dr[i]; distance++;
+            }
+        }
+        return false;
+    }
+
+    private void generateFrom(int from, Vector out) {
+        int piece = board[from], side = sign(piece), type = abs(piece);
+        int f = from & 7, r = from >> 3;
+        if (type == PAWN) {
+            int step = side == 1 ? 1 : -1;
+            int nr = r + step;
+            if (inside(f,nr) && board[nr*8+f] == 0) {
+                addPawnMove(from, nr*8+f, side, out);
+                if ((side == 1 && r == 1) || (side == -1 && r == 6)) {
+                    int nn = r + 2*step;
+                    if (board[nn*8+f] == 0) out.addElement(new Move(from, nn*8+f));
+                }
+            }
+            int df;
+            for (df = -1; df <= 1; df += 2) {
+                int nf = f + df;
+                if (inside(nf,nr)) {
+                    int to = nr*8+nf;
+                    if (board[to] != 0 && sign(board[to]) == -side)
+                        addPawnMove(from,to,side,out);
+                    else if (to == enPassantSquare)
+                        out.addElement(new Move(from,to,0,true,false));
+                }
+            }
+        } else if (type == KNIGHT) {
+            int[] df = {-2,-2,-1,-1,1,1,2,2};
+            int[] dr = {-1,1,-2,2,-2,2,-1,1};
+            int i;
+            for (i = 0; i < 8; i++) addIfFreeOrEnemy(from,f+df[i],r+dr[i],side,out);
+        } else if (type == KING) {
+            int df, dr;
+            for (df=-1; df<=1; df++) for (dr=-1; dr<=1; dr++)
+                if (df != 0 || dr != 0) addIfFreeOrEnemy(from,f+df,r+dr,side,out);
+            addCastles(from, side, out);
+        } else {
+            int[] df = {-1,0,1,-1,1,-1,0,1};
+            int[] dr = {-1,-1,-1,0,0,1,1,1};
+            int i;
+            for (i=0; i<8; i++) {
+                boolean diagonal = (i<3 || i>4);
+                if (type == BISHOP && !diagonal) continue;
+                if (type == ROOK && diagonal) continue;
+                int nf=f+df[i], nr=r+dr[i];
+                while (inside(nf,nr)) {
+                    int to=nr*8+nf, target=board[to];
+                    if (target == 0) out.addElement(new Move(from,to));
+                    else {
+                        if (sign(target) == -side) out.addElement(new Move(from,to));
+                        break;
+                    }
+                    nf+=df[i]; nr+=dr[i];
+                }
+            }
+        }
+    }
+
+    private void addPawnMove(int from, int to, int side, Vector out) {
+        int rank = to >> 3;
+        if ((side == 1 && rank == 7) || (side == -1 && rank == 0))
+            out.addElement(new Move(from,to,QUEEN,false,false));
+        else out.addElement(new Move(from,to));
+    }
+
+    private void addIfFreeOrEnemy(int from, int f, int r, int side, Vector out) {
+        if (!inside(f,r)) return;
+        int target=board[r*8+f];
+        if (target == 0 || sign(target) == -side) out.addElement(new Move(from,r*8+f));
+    }
+
+    private void addCastles(int from, int side, Vector out) {
+        if (side == 1 && from == 4 && !whiteKingMoved && !inCheck(1)) {
+            if (!whiteHRookMoved && board[7] == ROOK && board[5] == 0 && board[6] == 0 &&
+                !attacked(5,-1) && !attacked(6,-1))
+                out.addElement(new Move(4,6,0,false,true));
+            if (!whiteARookMoved && board[0] == ROOK && board[1] == 0 && board[2] == 0 && board[3] == 0 &&
+                !attacked(3,-1) && !attacked(2,-1))
+                out.addElement(new Move(4,2,0,false,true));
+        } else if (side == -1 && from == 60 && !blackKingMoved && !inCheck(-1)) {
+            if (!blackHRookMoved && board[63] == -ROOK && board[61] == 0 && board[62] == 0 &&
+                !attacked(61,1) && !attacked(62,1))
+                out.addElement(new Move(60,62,0,false,true));
+            if (!blackARookMoved && board[56] == -ROOK && board[57] == 0 && board[58] == 0 && board[59] == 0 &&
+                !attacked(59,1) && !attacked(58,1))
+                out.addElement(new Move(60,58,0,false,true));
+        }
+    }
+
+    private void applyBoardMove(Move m) {
+        int piece = board[m.from], side = sign(piece);
+        int oldRank = m.from >> 3, newRank = m.to >> 3;
+        if (abs(piece) == KING) {
+            if (side == 1) whiteKingMoved = true; else blackKingMoved = true;
+            if (m.castle) {
+                if (m.to == 6) { board[5] = board[7]; board[7] = 0; }
+                else if (m.to == 2) { board[3] = board[0]; board[0] = 0; }
+                else if (m.to == 62) { board[61] = board[63]; board[63] = 0; }
+                else if (m.to == 58) { board[59] = board[56]; board[56] = 0; }
+            }
+        }
+        if (abs(piece) == ROOK) markRookMoved(m.from);
+        if (m.to == 0) whiteARookMoved = true;
+        if (m.to == 7) whiteHRookMoved = true;
+        if (m.to == 56) blackARookMoved = true;
+        if (m.to == 63) blackHRookMoved = true;
+        if (m.enPassant) board[m.to + (side == 1 ? -8 : 8)] = 0;
+        board[m.to] = m.promotion == 0 ? piece : side * m.promotion;
+        board[m.from] = 0;
+        enPassantSquare = -1;
+        if (abs(piece) == PAWN && abs(newRank-oldRank) == 2)
+            enPassantSquare = (m.from + m.to) / 2;
+    }
+
+    private void markRookMoved(int square) {
+        if (square == 0) whiteARookMoved = true;
+        if (square == 7) whiteHRookMoved = true;
+        if (square == 56) blackARookMoved = true;
+        if (square == 63) blackHRookMoved = true;
+    }
+
+    private int[] copyBoard() {
+        int[] copy = new int[64];
+        int i;
+        for (i=0;i<64;i++) copy[i]=board[i];
+        return copy;
+    }
+
+    private void restoreBoard(int[] copy, int oldEp) {
+        int i;
+        for (i=0;i<64;i++) board[i]=copy[i];
+        enPassantSquare=oldEp;
+    }
+
+    static int sign(int n) { return n < 0 ? -1 : (n > 0 ? 1 : 0); }
+    static int abs(int n) { return n < 0 ? -n : n; }
+    static boolean inside(int f, int r) { return f>=0 && f<8 && r>=0 && r<8; }
+}
