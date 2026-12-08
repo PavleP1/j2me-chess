@@ -160,8 +160,9 @@ final class ChessEngine {
                     if (sign(p) == bySide) {
                         int type = abs(p);
                         if (distance == 1 && type == KING) return true;
-                        if ((i < 4 && (type == BISHOP || type == QUEEN)) ||
-                            (i >= 4 && (type == ROOK || type == QUEEN))) return true;
+                        boolean diagonal = (i == 0 || i == 2 || i == 5 || i == 7);
+                        if ((diagonal && (type == BISHOP || type == QUEEN)) ||
+                            (!diagonal && (type == ROOK || type == QUEEN))) return true;
                     }
                     break;
                 }
