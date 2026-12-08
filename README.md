@@ -1,1 +1,1 @@
-# j2me-chess
+Chess app for J2ME devices
