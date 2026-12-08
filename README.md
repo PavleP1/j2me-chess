@@ -39,7 +39,7 @@ The main menu offers Play vs computer, Two players, Bluetooth host, Settings, an
 4. In the Android companion, enter the Nokia Bluetooth MAC address and tap Connect to Nokia.
 5. The companion uses the same RFCOMM service UUID and Java modified-UTF packet format as the MIDlet. A move packet is M|from|to|promotion, where squares are numbered a1=0 through h8=63.
 
-The Android companion currently provides the Bluetooth connection and packet test UI. It is a transport companion, not yet a full graphical chess client. Bluetooth support requires JSR-82 on the Nokia; many Java ME phones do not include it. The JSR-82 API dependency in Maven is compile-time only and is not bundled into the phone JAR.
+The Android companion includes a playable chessboard and the same move rules as the Nokia game. In Bluetooth mode, the Nokia host plays White and Android plays Black. Both sides start from the standard position; the Android board waits for the Nokia's first move before enabling Black's turn. Bluetooth support requires JSR-82 on the Nokia; many Java ME phones do not include it. The JSR-82 API dependency in Maven is compile-time only and is not bundled into the phone JAR.
 
 ## Build
 
