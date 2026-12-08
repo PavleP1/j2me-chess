@@ -37,6 +37,7 @@ final class ChessCanvas extends Canvas {
     private String lastMove = "";
     private final ChessClock clock = new ChessClock(10);
     private final Vector moveHistory = new Vector();
+    private boolean clockTicker;
 
     private int animFrom = -1;
     private int animTo = -1;
@@ -51,6 +52,8 @@ final class ChessCanvas extends Canvas {
 
     void stop() {
         animating = false;
+        clockTicker = false;
+        clock.stop(engine.turn);
     }
 
     protected void paint(Graphics g) {
@@ -286,6 +289,8 @@ final class ChessCanvas extends Canvas {
             else if (keyCode == KEY_NUM0 || keyCode == -8) { screen = SCREEN_MENU; menuIndex = 0; }
         } else if (!animating && !aiThinking) {
             if (keyCode == KEY_NUM0 || keyCode == -8 || action == GAME_A) {
+                clock.stop(engine.turn);
+                clockTicker = false;
                 screen = SCREEN_MENU;
                 selected = 12;
                 origin = -1;
@@ -309,6 +314,7 @@ final class ChessCanvas extends Canvas {
         engine.reset();
         clock.reset(10);
         clock.start();
+        startClockTicker();
         moveHistory.removeAllElements();
         vsComputer = computer;
         aiThinking = false;
@@ -341,6 +347,7 @@ final class ChessCanvas extends Canvas {
                 origin = -1;
                 targets.removeAllElements();
                 updateStatus();
+                if (engine.status() != 0) { clock.stop(engine.turn); clockTicker = false; }
                 animate(from, to, piece);
             }
             return;
@@ -378,6 +385,27 @@ final class ChessCanvas extends Canvas {
     }
 
 
+    private void startClockTicker() {
+        clockTicker = true;
+        Thread ticker = new Thread(new Runnable() {
+            public void run() {
+                while (clockTicker && screen == SCREEN_GAME) {
+                    try { Thread.sleep(1000); } catch (InterruptedException ignored) { }
+                    if (clockTicker && screen == SCREEN_GAME) {
+                        clock.tick(engine.turn);
+                        if (clock.expired(engine.turn)) {
+                            clock.stop(engine.turn);
+                            message = engine.turn == 1 ? "White ran out of time" : "Black ran out of time";
+                            clockTicker = false;
+                        }
+                        repaint();
+                    }
+                }
+            }
+        });
+        ticker.start();
+    }
+
     private void startComputerTurn() {
         if (!vsComputer || engine.turn != -1 || aiThinking || screen != SCREEN_GAME) return;
         if (engine.status() != 0) return;
@@ -392,6 +420,7 @@ final class ChessCanvas extends Canvas {
                     moveHistory.addElement(lastMove);
                     clock.movePlayed(engine.turn);
                     updateStatus();
+                    if (engine.status() != 0) { clock.stop(engine.turn); clockTicker = false; }
                     aiThinking = false;
                     animate(move.from, move.to, piece);
                 } else {
