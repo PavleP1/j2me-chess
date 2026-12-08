@@ -59,6 +59,8 @@ final class ChessCanvas extends Canvas {
     private int animPiece;
     private int animFrame;
     private boolean animating;
+    private int lastFrom = -1;
+    private int lastTo = -1;
 
     ChessCanvas(ChessMIDlet midlet) {
         this.midlet = midlet;
@@ -219,12 +221,12 @@ final class ChessCanvas extends Canvas {
     }
 
     private int lightSquare() {
-        int[] colors = {0xD8DDE5, 0xF0DDB4, 0xEEEDD5, 0xDDEAF4, 0xE7DDF1, 0xE0E0E0};
+        int[] colors = {0xD9E1EC, 0xE7C99B, 0xE7E6C9, 0xD2E4F1, 0xE1D5EF, 0xE0E0E0};
         return colors[themeIndex];
     }
 
     private int darkSquare() {
-        int[] colors = {0x536477, 0x986B45, 0x769656, 0x527FA3, 0x78628F, 0x606060};
+        int[] colors = {0x40556C, 0x875735, 0x66834D, 0x477698, 0x70578A, 0x555555};
         return colors[themeIndex];
     }
 
@@ -245,6 +247,7 @@ final class ChessCanvas extends Canvas {
         if (boardSize < 80) boardSize = Math.max(64, Math.min(w - 4, h - 4));
         cell = boardSize / 8;
         boardSize = cell * 8;
+        drawBoardFrame(g, x0, y0, boardSize);
         int r, f, sq;
         for (r = 0; r < 8; r++) {
             for (f = 0; f < 8; f++) {
@@ -254,13 +257,16 @@ final class ChessCanvas extends Canvas {
                 int x = x0 + displayF * cell;
                 int y = y0 + (7 - displayR) * cell;
                 boolean light = ((f + r) & 1) == 0;
-                g.setColor(light ? lightSquare() : darkSquare());
-                g.fillRect(x, y, cell, cell);
+                drawBoardSquare(g, x, y, cell, light);
 
+                if (sq == lastFrom || sq == lastTo) {
+                    g.setColor(0xD9B66D);
+                    g.drawRect(x + 1, y + 1, cell - 3, cell - 3);
+                }
                 if (sq == selected || sq == origin) {
+                    g.setColor(0xFFF0B5);
+                    g.drawRect(x, y, cell - 1, cell - 1);
                     g.setColor(GOLD);
-                    g.fillRect(x, y, cell, cell);
-                    g.setColor(light ? lightSquare() : darkSquare());
                     g.drawRect(x + 1, y + 1, cell - 3, cell - 3);
                 }
 
@@ -278,12 +284,16 @@ final class ChessCanvas extends Canvas {
                 }
 
                 if (!(animating && sq == animTo)) {
-                    drawPiece(g, engine.board[sq], x, y, cell);
+                    drawPiece(g, engine.board[sq], x, y, cell, sq == selected && origin >= 0 ? 2 : 0);
                 }
             }
         }
 
-        if (animating) drawMovingPiece(g, x0, y0, cell);
+        if (animating) {
+            drawMovingPiece(g, x0, y0, cell);
+            drawMoveRipple(g, x0, y0, cell);
+        }
+        drawCheckMarker(g, x0, y0, cell);
 
         g.setColor(WHITE);
         g.setFont(Font.getFont(Font.FACE_SYSTEM, Font.STYLE_BOLD, Font.SIZE_SMALL));
@@ -314,73 +324,93 @@ final class ChessCanvas extends Canvas {
         }
     }
 
+    private void drawBoardFrame(Graphics g, int x, int y, int size) {
+        g.setColor(0x070A0E);
+        g.fillRoundRect(x - 6, y - 6, size + 12, size + 12, 10, 10);
+        g.setColor(themeIndex == 1 ? 0xB8864B : 0xC5A56B);
+        g.fillRoundRect(x - 4, y - 4, size + 8, size + 8, 8, 8);
+        g.setColor(themeIndex == 1 ? 0x4B2D1B : 0x29313D);
+        g.fillRoundRect(x - 2, y - 2, size + 4, size + 4, 6, 6);
+        g.setColor(themeIndex == 1 ? 0xE2BC7A : 0x75869A);
+        g.drawRect(x - 2, y - 2, size + 3, size + 3);
+    }
+
+    private void drawBoardSquare(Graphics g, int x, int y, int cell, boolean light) {
+        int base = light ? lightSquare() : darkSquare();
+        g.setColor(base);
+        g.fillRect(x, y, cell, cell);
+        if (themeIndex == 1) {
+            g.setColor(light ? 0xF1D7AC : 0x9A6843);
+            g.drawLine(x + 2, y + cell / 3, x + cell - 3, y + cell / 3);
+            g.drawLine(x + 2, y + (cell * 2) / 3, x + cell - 3, y + (cell * 2) / 3);
+        } else {
+            g.setColor(light ? 0xE9EEF4 : 0x71869B);
+            g.drawLine(x + 1, y + 1, x + cell - 2, y + 1);
+        }
+        g.setColor(light ? 0xF4E5C8 : 0x8195A9);
+        g.drawLine(x, y, x + cell - 1, y);
+        g.drawLine(x, y, x, y + cell - 1);
+        g.setColor(light ? 0xA6AAB0 : 0x26394B);
+        g.drawLine(x + 1, y + cell - 1, x + cell - 1, y + cell - 1);
+        g.drawLine(x + cell - 1, y + 1, x + cell - 1, y + cell - 1);
+    }
+
+    private void drawPiece(Graphics g, int piece, int x, int y, int cell) {
+        drawPiece(g, piece, x, y, cell, 0);
+    }
+
+    private void drawPiece(Graphics g, int piece, int x, int y, int cell, int lift) {
+        PieceArt.draw(g, piece, x, y, cell, lift);
+    }
+
     private void drawMovingPiece(Graphics g, int x0, int y0, int cell) {
         int fromFile = animFrom & 7, fromRank = animFrom >> 3;
         int toFile = animTo & 7, toRank = animTo >> 3;
-        if (boardFlipped) { fromFile = 7 - fromFile; fromRank = 7 - fromRank; toFile = 7 - toFile; toRank = 7 - toRank; }
+        if (boardFlipped) {
+            fromFile = 7 - fromFile; fromRank = 7 - fromRank;
+            toFile = 7 - toFile; toRank = 7 - toRank;
+        }
         int fromX = x0 + fromFile * cell;
         int fromY = y0 + (7 - fromRank) * cell;
         int toX = x0 + toFile * cell;
         int toY = y0 + (7 - toRank) * cell;
-        int x = fromX + (toX - fromX) * animFrame / 6;
-        int y = fromY + (toY - fromY) * animFrame / 6;
+        int progress = animFrame * 100 / 12;
+        int eased = 100 - ((100 - progress) * (100 - progress) / 100);
+        int lift = (16 * progress * (100 - progress)) / 10000;
+        int x = fromX + ((toX - fromX) * eased / 100);
+        int y = fromY + ((toY - fromY) * eased / 100) - lift;
         drawPiece(g, animPiece, x, y, cell);
     }
 
-    /* Compact vector piece artwork: crisp at small Nokia resolutions. */
-    private void drawPiece(Graphics g, int piece, int x, int y, int cell) {
-        if (piece == 0) return;
-        boolean white = piece > 0;
-        int type = ChessEngine.abs(piece);
-        int fill = white ? 0xF7F1E4 : 0x252A34;
-        int edge = white ? 0x343943 : 0xE5DCCB;
-        int cx = x + cell / 2;
-        int baseY = y + cell - Math.max(3, cell / 9);
-        int unit = Math.max(2, cell / 12);
-        g.setColor(edge);
-        g.fillRoundRect(x + cell / 4, baseY - unit * 2, cell / 2, unit * 2, unit, unit);
-        g.fillRoundRect(x + cell / 3, baseY - unit * 3, cell / 3, unit, unit, unit);
-        g.setColor(fill);
-
-        if (type == ChessEngine.PAWN) {
-            g.fillArc(cx - unit * 2, y + cell / 5, unit * 4, unit * 4, 0, 360);
-            g.fillTriangle(cx - unit * 2, y + cell / 2,
-                    cx + unit * 2, y + cell / 2, cx, baseY - unit * 2);
-        } else if (type == ChessEngine.KNIGHT) {
-            g.fillTriangle(cx - unit * 3, baseY - unit * 2,
-                    cx + unit * 3, baseY - unit * 2, cx + unit * 2, y + unit * 2);
-            g.fillTriangle(cx - unit * 3, baseY - unit * 2,
-                    cx + unit * 2, y + unit * 2, cx - unit * 2, y + unit * 3);
-            g.fillArc(cx - unit * 2, y + unit, unit * 4, unit * 4, 0, 360);
-            g.setColor(edge);
-            g.fillArc(cx + unit / 2, y + unit * 2, unit, unit, 0, 360);
-        } else if (type == ChessEngine.BISHOP) {
-            g.fillArc(cx - unit * 2, y + unit, unit * 4, unit * 4, 0, 360);
-            g.fillTriangle(cx - unit * 2, y + cell / 2,
-                    cx + unit * 2, y + cell / 2, cx, y + unit * 2);
-            g.setColor(edge);
-            g.drawLine(cx, y + unit * 2, cx, y + cell / 2);
-        } else if (type == ChessEngine.ROOK) {
-            g.fillRect(cx - unit * 2, y + cell / 3, unit * 4, baseY - y - cell / 3);
-            g.fillRect(cx - unit * 3, y + cell / 4, unit * 2, unit * 2);
-            g.fillRect(cx - unit, y + cell / 4, unit * 2, unit * 2);
-            g.fillRect(cx + unit, y + cell / 4, unit * 2, unit * 2);
-        } else if (type == ChessEngine.QUEEN) {
-            g.fillTriangle(cx - unit * 3, baseY - unit * 2,
-                    cx + unit * 3, baseY - unit * 2, cx, y + cell / 3);
-            g.fillArc(cx - unit * 2, y + cell / 4, unit * 4, unit * 3, 0, 360);
-            g.fillArc(cx - unit * 3, y + cell / 6, unit * 2, unit * 2, 0, 360);
-            g.fillArc(cx - unit, y + unit, unit * 2, unit * 2, 0, 360);
-            g.fillArc(cx + unit, y + cell / 6, unit * 2, unit * 2, 0, 360);
-        } else {
-            g.fillRect(cx - unit, y + cell / 4, unit * 2, baseY - y - cell / 4);
-            g.fillRect(cx - unit * 3, y + cell / 3, unit * 6, unit * 2);
-            g.fillRect(cx - unit * 2, y + cell / 5, unit * 4, unit * 2);
-            g.fillRect(cx - unit / 2, y + unit, unit, cell / 3);
-            g.fillRect(cx - unit * 2, y + cell / 4 + unit, unit * 4, unit);
+    private void drawMoveRipple(Graphics g, int x0, int y0, int cell) {
+        int file = animTo & 7, rank = animTo >> 3;
+        if (boardFlipped) { file = 7 - file; rank = 7 - rank; }
+        int cx = x0 + file * cell + cell / 2;
+        int cy = y0 + (7 - rank) * cell + cell / 2;
+        int radius = 3 + animFrame * 2;
+        g.setColor(0xE7C477);
+        g.drawArc(cx - radius, cy - radius, radius * 2, radius * 2, 0, 360);
+        if (animFrame > 3) {
+            g.setColor(0x9C7846);
+            g.drawArc(cx - radius + 3, cy - radius + 3,
+                    (radius - 3) * 2, (radius - 3) * 2, 0, 360);
         }
-        g.setColor(edge);
-        g.drawRoundRect(x + cell / 4, baseY - unit * 2, cell / 2, unit * 2, unit, unit);
+    }
+
+    private void drawCheckMarker(Graphics g, int x0, int y0, int cell) {
+        if (!engine.inCheck(engine.turn)) return;
+        int i;
+        for (i = 0; i < 64; i++) {
+            if (engine.board[i] == engine.turn * ChessEngine.KING) {
+                int file = i & 7, rank = i >> 3;
+                if (boardFlipped) { file = 7 - file; rank = 7 - rank; }
+                int x = x0 + file * cell, y = y0 + (7 - rank) * cell;
+                g.setColor(0xE34C4C);
+                g.drawRect(x + 1, y + 1, cell - 3, cell - 3);
+                g.drawRect(x + 2, y + 2, cell - 5, cell - 5);
+                return;
+            }
+        }
     }
 
     private boolean containsTarget(int square) {
@@ -466,6 +496,8 @@ final class ChessCanvas extends Canvas {
         aiThinking = false;
         resultRecorded = false;
         lastMove = "";
+        lastFrom = -1;
+        lastTo = -1;
         selected = 12;
         origin = -1;
         targets.removeAllElements();
@@ -606,11 +638,13 @@ final class ChessCanvas extends Canvas {
         animTo = to;
         animPiece = piece;
         animFrame = 0;
+        lastFrom = from;
+        lastTo = to;
         animating = true;
         Thread worker = new Thread(new Runnable() {
             public void run() {
                 int frame;
-                for (frame = 1; frame <= 6 && animating; frame++) {
+                for (frame = 1; frame <= 12 && animating; frame++) {
                     animFrame = frame;
                     repaint();
                     try { Thread.sleep(28); } catch (InterruptedException ignored) { }
