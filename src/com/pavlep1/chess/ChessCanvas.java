@@ -303,6 +303,7 @@ final class ChessCanvas extends Canvas {
         } else {
             g.drawString(message, w / 2, 2, Graphics.TOP | Graphics.HCENTER);
             g.setFont(Font.getFont(Font.FACE_SYSTEM, Font.STYLE_PLAIN, Font.SIZE_SMALL));
+            g.drawString("W " + clock.display(1) + "   B " + clock.display(-1), w / 2, 16, Graphics.TOP | Graphics.HCENTER);
             g.drawString("7: undo 9: hint 1: save 3: load V: history", w / 2, h - 17,
                     Graphics.BOTTOM | Graphics.HCENTER);
             g.drawString(engine.turn == 1 ? "WHITE TO MOVE" : "BLACK TO MOVE",
