@@ -46,6 +46,7 @@ jobs:
           MIDlet-Jar-Size: ${JAR_SIZE}
           MicroEdition-Configuration: CLDC-1.1
           MicroEdition-Profile: MIDP-2.0
+          MIDlet-Permissions: javax.microedition.io.Connector.bluetooth.client, javax.microedition.io.Connector.bluetooth.server
           EOF
           jar tf dist/j2me-chess.jar
       - name: Upload installable files
