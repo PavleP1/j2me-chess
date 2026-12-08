@@ -480,7 +480,7 @@ final class ChessCanvas extends Canvas {
         vsBluetooth = true;
         btLocalSide = 1;
         btConnected = false;
-        message = "Bluetooth: waiting for Android";
+        message = "Waiting for Bluetooth player";
         bluetooth = new BluetoothLink();
         final BluetoothLink link = bluetooth;
         Thread worker = new Thread(new Runnable() {
