@@ -10,7 +10,6 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.core.app.ActivityCompat
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.util.UUID
@@ -52,7 +51,7 @@ class MainActivity : Activity() {
 
     private fun connect() {
         if (checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
-            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.BLUETOOTH_CONNECT), 7)
+            requestPermissions(arrayOf(Manifest.permission.BLUETOOTH_CONNECT), 7)
             status.text = "Allow Bluetooth permission, then tap Connect again."
             return
         }
