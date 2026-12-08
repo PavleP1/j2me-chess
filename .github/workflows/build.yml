@@ -1,0 +1,52 @@
+name: Build J2ME Chess
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Compile project and resolve ProGuard
+        run: mvn --batch-mode --no-transfer-progress package dependency:build-classpath -Dmdep.includeScope=runtime -Dmdep.outputFile=target/runtime-classpath.txt
+      - name: Convert and preverify for Java ME
+        shell: bash
+        run: |
+          CP="$(cat target/runtime-classpath.txt)"
+          java -cp "$CP" proguard.ProGuard @proguard.conf
+      - name: Assemble JAR and JAD
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp target/j2me-chess-me.jar dist/j2me-chess.jar
+          JAR_SIZE="$(stat -c%s dist/j2me-chess.jar)"
+          cat > dist/j2me-chess.jad <<EOF
+          MIDlet-Name: J2ME Chess
+          MIDlet-Version: 0.1.0
+          MIDlet-Vendor: PavleP1
+          MIDlet-1: J2ME Chess,,com.pavlep1.chess.ChessMIDlet
+          MIDlet-Jar-URL: j2me-chess.jar
+          MIDlet-Jar-Size: ${JAR_SIZE}
+          MicroEdition-Configuration: CLDC-1.1
+          MicroEdition-Profile: MIDP-2.0
+          EOF
+          jar tf dist/j2me-chess.jar
+      - name: Upload installable files
+        uses: actions/upload-artifact@v4
+        with:
+          name: j2me-chess-${{ github.sha }}
+          path: dist/*
+          if-no-files-found: error
