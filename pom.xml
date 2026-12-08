@@ -65,6 +65,7 @@
               <MIDlet-1>J2ME Chess,,com.pavlep1.chess.ChessMIDlet</MIDlet-1>
               <MicroEdition-Configuration>CLDC-1.1</MicroEdition-Configuration>
               <MicroEdition-Profile>MIDP-2.0</MicroEdition-Profile>
+              <MIDlet-Permissions>javax.microedition.io.Connector.bluetooth.client, javax.microedition.io.Connector.bluetooth.server</MIDlet-Permissions>
             </manifestEntries>
           </archive>
         </configuration>
