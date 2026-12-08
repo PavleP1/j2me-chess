@@ -210,7 +210,7 @@ final class ChessEngine {
             int[] dr = {-1,-1,-1,0,0,1,1,1};
             int i;
             for (i=0; i<8; i++) {
-                boolean diagonal = (i<3 || i>4);
+                boolean diagonal = (i==0 || i==2 || i==5 || i==7);
                 if (type == BISHOP && !diagonal) continue;
                 if (type == ROOK && diagonal) continue;
                 int nf=f+df[i], nr=r+dr[i];
