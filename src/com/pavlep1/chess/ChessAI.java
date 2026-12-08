@@ -8,7 +8,7 @@ final class ChessAI {
     private int nodes;
 
     Move choose(ChessEngine position, int level) {
-        int depth = level <= 1 ? 1 : (level <= 3 ? 2 : 3);
+        int depth = level <= 2 ? 1 : (level <= 4 ? 2 : 3);
         Vector moves = position.legalMoves();
         if (moves.size() == 0) return null;
         Move best = (Move) moves.elementAt(0);
