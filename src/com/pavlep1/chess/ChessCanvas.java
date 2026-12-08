@@ -77,14 +77,26 @@ final class ChessCanvas extends Canvas {
 
     protected void paint(Graphics g) {
         int w = getWidth(), h = getHeight();
-        g.setColor(BACKGROUND);
-        g.fillRect(0, 0, w, h);
+        drawBackdrop(g, w, h);
         if (screen == SCREEN_MENU) drawMenu(g, w, h);
         else if (screen == SCREEN_SETTINGS) drawSettings(g, w, h);
         else if (screen == SCREEN_STATS) drawStats(g, w, h);
         else if (screen == SCREEN_TUTORIAL) drawTutorial(g, w, h);
         else if (screen == SCREEN_HISTORY) drawHistory(g, w, h);
         else drawGame(g, w, h);
+    }
+
+    private void drawBackdrop(Graphics g, int w, int h) {
+        int y;
+        for (y = 0; y < h; y += 4) {
+            int shade = 13 + (y * 13 / Math.max(1, h));
+            g.setColor((shade << 16) | ((shade + 3) << 8) | (shade + 9));
+            g.fillRect(0, y, w, 4);
+        }
+        g.setColor(0x303B49);
+        g.drawLine(0, 0, w - 1, 0);
+        g.setColor(0x090C11);
+        g.drawLine(0, h - 1, w - 1, h - 1);
     }
 
     private void drawMenu(Graphics g, int w, int h) {
@@ -98,12 +110,18 @@ final class ChessCanvas extends Canvas {
         int y = h < 260 ? 49 : 66;
         g.setFont(Font.getFont(Font.FACE_SYSTEM, Font.STYLE_PLAIN,
                 h < 260 ? Font.SIZE_SMALL : Font.SIZE_MEDIUM));
+        g.setColor(0x090D13);
+        g.fillRoundRect(w / 2 - 88, y - 7, 176, rowGap * items.length + 9, 12, 12);
+        g.setColor(0x3D4A5B);
+        g.drawRoundRect(w / 2 - 88, y - 7, 176, rowGap * items.length + 9, 12, 12);
         int i;
         for (i = 0; i < items.length; i++) {
             if (i == menuIndex) {
+                g.setColor(0x05080D);
+                g.fillRoundRect(w / 2 - 77, y - 1, 154, rowGap - 1, 7, 7);
                 g.setColor(GOLD);
-                g.fillRoundRect(w / 2 - 78, y - 2, 156, rowGap - 1, 6, 6);
-                g.setColor(BACKGROUND);
+                g.fillRoundRect(w / 2 - 78, y - 3, 156, rowGap - 2, 7, 7);
+                g.setColor(0x171B22);
             } else g.setColor(WHITE);
             g.drawString(items[i], w / 2, y, Graphics.TOP | Graphics.HCENTER);
             y += rowGap;
