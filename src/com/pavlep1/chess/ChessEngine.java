@@ -381,6 +381,47 @@ final class ChessEngine {
         }
     }
 
+
+    byte[] encode() {
+        byte[] data = new byte[69];
+        int i, flags = 0;
+        for (i = 0; i < 64; i++) data[i] = (byte) board[i];
+        data[64] = (byte) turn;
+        data[65] = (byte) (enPassantSquare + 1);
+        if (whiteKingMoved) flags |= 1;
+        if (blackKingMoved) flags |= 2;
+        if (whiteARookMoved) flags |= 4;
+        if (whiteHRookMoved) flags |= 8;
+        if (blackARookMoved) flags |= 16;
+        if (blackHRookMoved) flags |= 32;
+        data[66] = (byte) flags;
+        data[67] = (byte) (halfMoves >> 8);
+        data[68] = (byte) halfMoves;
+        return data;
+    }
+
+    boolean decode(byte[] data) {
+        if (data == null || data.length < 69) return false;
+        int i, flags = data[66] & 255;
+        for (i = 0; i < 64; i++) {
+            int p = data[i];
+            if (p < -KING || p > KING) return false;
+            board[i] = p;
+        }
+        turn = data[64] < 0 ? -1 : 1;
+        enPassantSquare = (data[65] & 255) - 1;
+        if (enPassantSquare > 63) return false;
+        whiteKingMoved = (flags & 1) != 0;
+        blackKingMoved = (flags & 2) != 0;
+        whiteARookMoved = (flags & 4) != 0;
+        whiteHRookMoved = (flags & 8) != 0;
+        blackARookMoved = (flags & 16) != 0;
+        blackHRookMoved = (flags & 32) != 0;
+        halfMoves = ((data[67] & 255) << 8) | (data[68] & 255);
+        history.removeAllElements();
+        return true;
+    }
+
     static int sign(int n) { return n < 0 ? -1 : (n > 0 ? 1 : 0); }
     static int abs(int n) { return n < 0 ? -n : n; }
     static boolean inside(int f, int r) { return f>=0 && f<8 && r>=0 && r<8; }
