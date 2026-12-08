@@ -506,9 +506,11 @@ final class ChessCanvas extends Canvas {
                         animate(move[0], move[1], engine.board[move[1]]);
                     }
                 } catch (Exception e) {
-                    btConnected = false;
-                    message = "Bluetooth unavailable / disconnected";
-                    repaint();
+                    if (screen == SCREEN_GAME && bluetooth == link) {
+                        btConnected = false;
+                        message = "Bluetooth unavailable / disconnected";
+                        repaint();
+                    }
                 }
             }
         });
@@ -546,9 +548,11 @@ final class ChessCanvas extends Canvas {
                         animate(move[0], move[1], engine.board[move[1]]);
                     }
                 } catch (Exception e) {
-                    btConnected = false;
-                    message = "No Bluetooth chess host found";
-                    repaint();
+                    if (screen == SCREEN_GAME && bluetooth == link) {
+                        btConnected = false;
+                        message = "No Bluetooth chess host found";
+                        repaint();
+                    }
                 }
             }
         });
