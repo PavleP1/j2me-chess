@@ -21,7 +21,8 @@ final class ChessCanvas extends Canvas {
     private final ChessEngine engine = new ChessEngine();
     private int screen = SCREEN_MENU;
     private int menuIndex;
-    private int selected = -1;
+    private int selected = 12;
+    private int origin = -1;
     private Vector targets = new Vector();
     private boolean classicTheme;
     private boolean t9Mode;
@@ -94,7 +95,7 @@ final class ChessCanvas extends Canvas {
             boolean light=((f+r)&1)==0;
             g.setColor(light?(classicTheme?0xF0DDB4:LIGHT):(classicTheme?0x986B45:DARK));
             g.fillRect(x,y,cell,cell);
-            if(sq==selected || containsTarget(sq)) {
+            if(sq==selected || sq==origin || containsTarget(sq)) {
                 g.setColor(sq==selected?HIGHLIGHT:0x6C9D67);
                 g.drawRect(x+1,y+1,cell-3,cell-3);
                 if(containsTarget(sq) && engine.board[sq]==0) {
@@ -134,7 +135,8 @@ final class ChessCanvas extends Canvas {
     }
 
     protected void keyPressed(int keyCode) {
-        int action=getGameAction(keyCode);
+        int action=0;
+        try { action=getGameAction(keyCode); } catch (IllegalArgumentException ignored) { }
         if(screen==SCREEN_MENU) {
             if(action==UP || keyCode==KEY_NUM2) menuIndex=(menuIndex+2)%3;
             else if(action==DOWN || keyCode==KEY_NUM8) menuIndex=(menuIndex+1)%3;
@@ -153,7 +155,7 @@ final class ChessCanvas extends Canvas {
             else if(keyCode==KEY_NUM0 || keyCode==-8) screen=SCREEN_MENU;
         } else {
             if(keyCode==KEY_NUM0 || keyCode==KEY_BACKSPACE || action==GAME_A) {
-                screen=SCREEN_MENU; selected=-1; targets.removeAllElements();
+                screen=SCREEN_MENU; selected=12; origin=-1; targets.removeAllElements();
             } else if(keyCode==KEY_STAR) {
                 classicTheme=!classicTheme;
             } else if(keyCode==KEY_POUND) {
@@ -169,48 +171,36 @@ final class ChessCanvas extends Canvas {
 
     private void startGame() {
         engine.reset();
-        selected=-1;
-        targets.removeAllElements();
+        selected=12;
+        origin=-1;
+        targets=engine.legalMovesFrom(12);
         message="White to move";
         screen=SCREEN_GAME;
     }
 
     private void moveCursor(int df,int dr) {
-        if(selected<0) selected=0;
-        else {
-            int f=(selected&7)+df, r=(selected>>3)+dr;
-            if(ChessEngine.inside(f,r)) selected=r*8+f;
-        }
-        if(selected>=0 && engine.board[selected]!=0 && ChessEngine.sign(engine.board[selected])==engine.turn)
+        int f=(selected&7)+df, r=(selected>>3)+dr;
+        if(ChessEngine.inside(f,r)) selected=r*8+f;
+        if(origin<0 && engine.board[selected]!=0 &&
+            ChessEngine.sign(engine.board[selected])==engine.turn) {
             targets=engine.legalMovesFrom(selected);
+        }
     }
 
     private void selectSquare() {
-        if(selected<0) {
-            selected=0;
+        if(origin>=0 && containsTarget(selected)) {
+            engine.play(origin,selected);
+            origin=-1;
+            targets.removeAllElements();
+            updateStatus();
             return;
         }
-        if(containsTarget(selected) && selected>=0) {
-            int from=-1, i;
-            for(i=0;i<64;i++) {
-                if(engine.board[i]!=0 && ChessEngine.sign(engine.board[i])==engine.turn) {
-                    Vector ms=engine.legalMovesFrom(i);
-                    int j;
-                    for(j=0;j<ms.size();j++) if(((Move)ms.elementAt(j)).to==selected) { from=i; break; }
-                }
-                if(from>=0) break;
-            }
-            if(from>=0) {
-                engine.play(from,selected);
-                selected=-1;
-                targets.removeAllElements();
-                updateStatus();
-                return;
-            }
-        }
-        if(engine.board[selected]!=0 && ChessEngine.sign(engine.board[selected])==engine.turn) {
-            targets=engine.legalMovesFrom(selected);
+        if(engine.board[selected]!=0 &&
+            ChessEngine.sign(engine.board[selected])==engine.turn) {
+            origin=selected;
+            targets=engine.legalMovesFrom(origin);
         } else {
+            origin=-1;
             targets.removeAllElements();
         }
     }
