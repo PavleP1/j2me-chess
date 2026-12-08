@@ -140,6 +140,7 @@ final class ChessEngine {
         int file = square & 7;
         int rank = square >> 3;
         int pawnRank = rank - bySide;
+        int i;
         if (pawnRank >= 0 && pawnRank < 8) {
             if (file > 0 && board[pawnRank * 8 + file - 1] == bySide * PAWN) return true;
             if (file < 7 && board[pawnRank * 8 + file + 1] == bySide * PAWN) return true;
