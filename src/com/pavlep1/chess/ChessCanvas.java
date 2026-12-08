@@ -172,7 +172,7 @@ final class ChessCanvas extends Canvas {
     private void startGame() {
         engine.reset();
         selected=12;
-        origin=-1;
+        origin=12;
         targets=engine.legalMovesFrom(12);
         message="White to move";
         screen=SCREEN_GAME;
