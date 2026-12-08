@@ -26,6 +26,7 @@ final class ChessEngine {
     boolean blackARookMoved;
     boolean blackHRookMoved;
     int halfMoves;
+    private final Vector history = new Vector();
 
     ChessEngine() {
         reset();
@@ -53,6 +54,7 @@ final class ChessEngine {
         blackARookMoved = false;
         blackHRookMoved = false;
         halfMoves = 0;
+        history.removeAllElements();
     }
 
     Vector legalMovesFrom(int square) {
@@ -95,6 +97,7 @@ final class ChessEngine {
         for (i = 0; i < moves.size(); i++) {
             Move legal = (Move) moves.elementAt(i);
             if (legal.to == m.to && legal.promotion == m.promotion) {
+                saveSnapshot();
                 applyBoardMove(legal);
                 turn = -turn;
                 halfMoves++;
@@ -111,6 +114,7 @@ final class ChessEngine {
             Move m = (Move) moves.elementAt(i);
             if (m.to == to) {
                 if (m.promotion != 0) m.promotion = QUEEN;
+                saveSnapshot();
                 applyBoardMove(m);
                 turn = -turn;
                 halfMoves++;
@@ -320,6 +324,61 @@ final class ChessEngine {
         whiteHRookMoved = r[3] != 0;
         blackARookMoved = r[4] != 0;
         blackHRookMoved = r[5] != 0;
+    }
+
+
+    private void saveSnapshot() {
+        history.addElement(new Snapshot(this));
+        if (history.size() > 80) history.removeElementAt(0);
+    }
+
+    boolean undo() {
+        if (history.size() == 0) return false;
+        Snapshot state = (Snapshot) history.elementAt(history.size() - 1);
+        history.removeElementAt(history.size() - 1);
+        state.restore(this);
+        return true;
+    }
+
+    int historyCount() { return history.size(); }
+
+    ChessEngine copy() {
+        ChessEngine c = new ChessEngine();
+        int i;
+        for (i = 0; i < 64; i++) c.board[i] = board[i];
+        c.turn = turn;
+        c.enPassantSquare = enPassantSquare;
+        c.whiteKingMoved = whiteKingMoved;
+        c.blackKingMoved = blackKingMoved;
+        c.whiteARookMoved = whiteARookMoved;
+        c.whiteHRookMoved = whiteHRookMoved;
+        c.blackARookMoved = blackARookMoved;
+        c.blackHRookMoved = blackHRookMoved;
+        c.halfMoves = halfMoves;
+        c.history.removeAllElements();
+        return c;
+    }
+
+    private static final class Snapshot {
+        final int[] board = new int[64];
+        final int turn, ep, halfMoves;
+        final boolean wkm, bkm, war, whr, bar, bhr;
+        Snapshot(ChessEngine e) {
+            int i;
+            for (i = 0; i < 64; i++) board[i] = e.board[i];
+            turn=e.turn; ep=e.enPassantSquare; halfMoves=e.halfMoves;
+            wkm=e.whiteKingMoved; bkm=e.blackKingMoved;
+            war=e.whiteARookMoved; whr=e.whiteHRookMoved;
+            bar=e.blackARookMoved; bhr=e.blackHRookMoved;
+        }
+        void restore(ChessEngine e) {
+            int i;
+            for (i = 0; i < 64; i++) e.board[i] = board[i];
+            e.turn=turn; e.enPassantSquare=ep; e.halfMoves=halfMoves;
+            e.whiteKingMoved=wkm; e.blackKingMoved=bkm;
+            e.whiteARookMoved=war; e.whiteHRookMoved=whr;
+            e.blackARookMoved=bar; e.blackHRookMoved=bhr;
+        }
     }
 
     static int sign(int n) { return n < 0 ? -1 : (n > 0 ? 1 : 0); }
