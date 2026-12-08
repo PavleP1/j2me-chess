@@ -28,6 +28,7 @@ final class BluetoothLink implements DiscoveryListener {
     private volatile boolean inquiryFinished;
     private volatile boolean searchFinished;
     private volatile String discoveredUrl;
+    private volatile boolean closed;
 
     String host() throws Exception {
         LocalDevice local = LocalDevice.getLocalDevice();
@@ -53,7 +54,8 @@ final class BluetoothLink implements DiscoveryListener {
         if (!agent.startInquiry(DiscoveryAgent.GIAC, this))
             throw new Exception("Bluetooth inquiry could not start");
         int waits = 0;
-        while (!inquiryFinished && waits < 100) { Thread.sleep(200); waits++; }
+        while (!inquiryFinished && !closed && waits < 100) { Thread.sleep(200); waits++; }
+        if (closed) throw new Exception("Bluetooth discovery cancelled");
         if (!inquiryFinished) throw new Exception("Bluetooth discovery timed out");
         int i;
         for (i = 0; i < foundDevices.size(); i++) {
@@ -62,7 +64,8 @@ final class BluetoothLink implements DiscoveryListener {
             discoveredUrl = null;
             agent.searchServices(null, new UUID[] { new UUID(SERVICE_UUID, false) }, device, this);
             waits = 0;
-            while (!searchFinished && waits < 50) { Thread.sleep(200); waits++; }
+            while (!searchFinished && !closed && waits < 50) { Thread.sleep(200); waits++; }
+            if (closed) throw new Exception("Bluetooth discovery cancelled");
             if (!searchFinished) continue;
             if (discoveredUrl != null) {
                 join(discoveredUrl);
@@ -132,6 +135,7 @@ final class BluetoothLink implements DiscoveryListener {
     }
 
     void close() {
+        closed = true;
         try { if (input != null) input.close(); } catch (Exception ignored) { }
         try { if (output != null) output.close(); } catch (Exception ignored) { }
         try { if (connection != null) connection.close(); } catch (Exception ignored) { }
