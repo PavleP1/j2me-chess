@@ -150,7 +150,7 @@ final class ChessCanvas extends Canvas {
                 if(menuIndex==0) classicTheme=!classicTheme; else t9Mode=!t9Mode;
             } else if(action==UP || keyCode==KEY_NUM2) menuIndex=0;
             else if(action==DOWN || keyCode==KEY_NUM8) menuIndex=1;
-            else if(keyCode==KEY_NUM0 || keyCode==KEY_BACKSPACE) screen=SCREEN_MENU;
+            else if(keyCode==KEY_NUM0 || keyCode==-8) screen=SCREEN_MENU;
         } else {
             if(keyCode==KEY_NUM0 || keyCode==KEY_BACKSPACE || action==GAME_A) {
                 screen=SCREEN_MENU; selected=-1; targets.removeAllElements();
