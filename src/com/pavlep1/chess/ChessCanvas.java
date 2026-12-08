@@ -220,4 +220,5 @@ final class ChessCanvas extends Canvas {
         } catch (IllegalArgumentException ignored) {
             return false;
         }
+    }
 }
