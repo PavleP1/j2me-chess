@@ -305,7 +305,7 @@ final class ChessCanvas extends Canvas {
                 if (menuIndex == 0) themeIndex = (themeIndex + 1) % 6;
                 else if (menuIndex == 1) t9Mode = !t9Mode;
                 else aiLevel = aiLevel == 5 ? 1 : aiLevel + 1;
-            } else if (action == UP || keyCode == KEY_NUM2) menuIndex = 0;
+            } else if (action == UP || keyCode == KEY_NUM2) menuIndex = Math.max(0, menuIndex - 1);
             else if (action == DOWN || keyCode == KEY_NUM8) menuIndex = Math.min(2, menuIndex + 1);
             else if (keyCode == KEY_NUM0 || keyCode == -8) { screen = SCREEN_MENU; menuIndex = 0; }
         } else if (!animating && !aiThinking && (!vsBluetooth || (btConnected && engine.turn == 1))) {
@@ -335,7 +335,6 @@ final class ChessCanvas extends Canvas {
         engine.reset();
         clock.reset(10);
         clock.start();
-        startClockTicker();
         moveHistory.removeAllElements();
         vsComputer = computer;
         vsBluetooth = false;
@@ -349,6 +348,7 @@ final class ChessCanvas extends Canvas {
         targets.removeAllElements();
         message = "White to move";
         screen = SCREEN_GAME;
+        startClockTicker();
     }
 
 
@@ -364,7 +364,7 @@ final class ChessCanvas extends Canvas {
                 try {
                     String address = link.host();
                     btConnected = true;
-                    message = "Android connected";
+                    message = "Android connected " + address;
                     repaint();
                     while (screen == SCREEN_GAME && bluetooth == link) {
                         int[] move = link.receiveMove();
@@ -509,6 +509,7 @@ final class ChessCanvas extends Canvas {
             if (vsComputer && engine.turn == 1 && moveHistory.size() > 0) moveHistory.removeElementAt(moveHistory.size() - 1);
             lastMove = moveHistory.size() > 0 ? (String) moveHistory.lastElement() : "";
             aiThinking = false;
+            clock.movePlayed(engine.turn);
             updateStatus();
         }
     }
