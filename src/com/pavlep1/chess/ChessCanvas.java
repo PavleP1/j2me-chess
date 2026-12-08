@@ -154,7 +154,7 @@ final class ChessCanvas extends Canvas {
             else if(action==DOWN || keyCode==KEY_NUM8) menuIndex=1;
             else if(keyCode==KEY_NUM0 || keyCode==-8) screen=SCREEN_MENU;
         } else {
-            if(keyCode==KEY_NUM0 || keyCode==KEY_BACKSPACE || action==GAME_A) {
+            if(keyCode==KEY_NUM0 || keyCode==-8 || action==GAME_A) {
                 screen=SCREEN_MENU; selected=12; origin=-1; targets.removeAllElements();
             } else if(keyCode==KEY_STAR) {
                 classicTheme=!classicTheme;
@@ -216,7 +216,7 @@ final class ChessCanvas extends Canvas {
     private boolean isSelect(int keyCode) {
         return keyCode==KEY_NUM5 || keyCode==KEY_NUM1 || keyCode==KEY_NUM3 ||
             keyCode==KEY_NUM7 || keyCode==KEY_NUM9 || keyCode==KEY_NUM0 ||
-            keyCode==KEY_FIRE || keyCode==KEY_NUM8 && false ||
+            action==FIRE || keyCode==KEY_NUM8 && false ||
             keyCode==KEY_NUM2 && false || keyCode==KEY_NUM4 && false ||
             keyCode==KEY_NUM6 && false || keyCode==10 || keyCode==13;
     }
