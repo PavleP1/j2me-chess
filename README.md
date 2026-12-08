@@ -35,14 +35,14 @@ A lightweight Java ME chess game for classic Nokia phones, with the Nokia E72 as
 - V: view move history
 - #: toggle keypad preference
 
-The main menu offers Play vs computer, Two players, Bluetooth host, Tutorial, Statistics, Settings, and Exit. Settings include theme, keypad mode, AI level, language, board orientation, sound, clock duration and profile.
+The main menu offers Play vs computer, Two players, Bluetooth host, Bluetooth join, Tutorial, Statistics, Settings, and Exit. For Nokia-to-Nokia play, one phone selects Bluetooth host and the other selects Bluetooth join. Settings include theme, keypad mode, AI level, language, board orientation, sound, clock duration and profile. Settings include theme, keypad mode, AI level, language, board orientation, sound, clock duration and profile.
 
 ## Bluetooth companion setup
 
 1. Install and open the Android project in the android-companion folder with Android Studio.
 2. Pair the Android phone and Nokia E72 in Android Bluetooth settings first.
 3. On the Nokia, choose Bluetooth host. The Nokia waits for an incoming RFCOMM connection.
-4. In the Android companion, enter the Nokia Bluetooth MAC address and tap Connect to Nokia.
+4. In the Android companion, enter the Nokia Bluetooth MAC address and tap Connect to Nokia. For Nokia-to-Nokia play, choose Bluetooth join on the second phone; it searches for the host automatically.
 5. The companion uses the same RFCOMM service UUID and Java modified-UTF packet format as the MIDlet. A move packet is M|from|to|promotion, where squares are numbered a1=0 through h8=63.
 
 The Android companion includes a playable chessboard and the same move rules as the Nokia game. In Bluetooth mode, the Nokia host plays White and Android plays Black. Both sides start from the standard position; the Android board waits for the Nokia's first move before enabling Black's turn. Bluetooth support requires JSR-82 on the Nokia; many Java ME phones do not include it. The JSR-82 API dependency in Maven is compile-time only and is not bundled into the phone JAR.
