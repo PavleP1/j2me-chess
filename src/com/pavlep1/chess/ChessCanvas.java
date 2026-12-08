@@ -31,6 +31,9 @@ final class ChessCanvas extends Canvas {
     private boolean t9Mode;
     private String message = "White to move";
     private boolean vsComputer;
+    private boolean vsBluetooth;
+    private boolean btConnected;
+    private BluetoothLink bluetooth;
     private boolean aiThinking;
     private int aiLevel = 2;
     private final ChessAI ai = new ChessAI();
@@ -54,6 +57,8 @@ final class ChessCanvas extends Canvas {
         animating = false;
         clockTicker = false;
         clock.stop(engine.turn);
+        if (bluetooth != null) bluetooth.close();
+        btConnected = false;
     }
 
     protected void paint(Graphics g) {
@@ -71,7 +76,7 @@ final class ChessCanvas extends Canvas {
                 h < 260 ? Font.SIZE_MEDIUM : Font.SIZE_LARGE));
         g.drawString("J2ME CHESS", w / 2, Math.max(8, h / 8),
                 Graphics.TOP | Graphics.HCENTER);
-        String[] items = {"Play vs computer", "Two players", "Settings", "Exit"};
+        String[] items = {"Play vs computer", "Two players", "Bluetooth host", "Settings", "Exit"};
         int y = h / 2 - (h < 260 ? 22 : 30);
         g.setFont(Font.getFont(Font.FACE_SYSTEM, Font.STYLE_PLAIN, Font.SIZE_MEDIUM));
         int i;
@@ -271,12 +276,13 @@ final class ChessCanvas extends Canvas {
         int action = 0;
         try { action = getGameAction(keyCode); } catch (IllegalArgumentException ignored) { }
         if (screen == SCREEN_MENU) {
-            if (action == UP || keyCode == KEY_NUM2) menuIndex = (menuIndex + 3) % 4;
-            else if (action == DOWN || keyCode == KEY_NUM8) menuIndex = (menuIndex + 1) % 4;
+            if (action == UP || keyCode == KEY_NUM2) menuIndex = (menuIndex + 4) % 5;
+            else if (action == DOWN || keyCode == KEY_NUM8) menuIndex = (menuIndex + 1) % 5;
             else if (isSelect(keyCode)) {
                 if (menuIndex == 0) startGame(true);
                 else if (menuIndex == 1) startGame(false);
-                else if (menuIndex == 2) { menuIndex = 0; screen = SCREEN_SETTINGS; }
+                else if (menuIndex == 2) startBluetoothHost();
+                else if (menuIndex == 3) { menuIndex = 0; screen = SCREEN_SETTINGS; }
                 else midlet.exit();
             }
         } else if (screen == SCREEN_SETTINGS) {
@@ -287,7 +293,7 @@ final class ChessCanvas extends Canvas {
             } else if (action == UP || keyCode == KEY_NUM2) menuIndex = 0;
             else if (action == DOWN || keyCode == KEY_NUM8) menuIndex = Math.min(2, menuIndex + 1);
             else if (keyCode == KEY_NUM0 || keyCode == -8) { screen = SCREEN_MENU; menuIndex = 0; }
-        } else if (!animating && !aiThinking) {
+        } else if (!animating && !aiThinking && (!vsBluetooth || (btConnected && engine.turn == 1))) {
             if (keyCode == KEY_NUM0 || keyCode == -8 || action == GAME_A) {
                 clock.stop(engine.turn);
                 clockTicker = false;
@@ -317,6 +323,10 @@ final class ChessCanvas extends Canvas {
         startClockTicker();
         moveHistory.removeAllElements();
         vsComputer = computer;
+        vsBluetooth = false;
+        btConnected = false;
+        if (bluetooth != null) bluetooth.close();
+        bluetooth = null;
         aiThinking = false;
         lastMove = "";
         selected = 12;
@@ -324,6 +334,45 @@ final class ChessCanvas extends Canvas {
         targets.removeAllElements();
         message = "White to move";
         screen = SCREEN_GAME;
+    }
+
+
+    private void startBluetoothHost() {
+        startGame(false);
+        vsBluetooth = true;
+        btConnected = false;
+        message = "Bluetooth: waiting for Android";
+        bluetooth = new BluetoothLink();
+        final BluetoothLink link = bluetooth;
+        Thread worker = new Thread(new Runnable() {
+            public void run() {
+                try {
+                    String address = link.host();
+                    btConnected = true;
+                    message = "Android connected";
+                    repaint();
+                    while (screen == SCREEN_GAME && bluetooth == link) {
+                        int[] move = link.receiveMove();
+                        if (engine.turn != -1 || !engine.play(move[0], move[1])) {
+                            message = "Rejected remote move";
+                            repaint();
+                            continue;
+                        }
+                        lastMove = squareName(move[0]) + "-" + squareName(move[1]);
+                        moveHistory.addElement(lastMove);
+                        clock.movePlayed(engine.turn);
+                        updateStatus();
+                        if (engine.status() != 0) { clock.stop(engine.turn); clockTicker = false; }
+                        animate(move[0], move[1], engine.board[move[1]]);
+                    }
+                } catch (Exception e) {
+                    btConnected = false;
+                    message = "Bluetooth unavailable / disconnected";
+                    repaint();
+                }
+            }
+        });
+        worker.start();
     }
 
     private void moveCursor(int df, int dr) {
@@ -347,6 +396,10 @@ final class ChessCanvas extends Canvas {
                 origin = -1;
                 targets.removeAllElements();
                 updateStatus();
+                if (vsBluetooth && bluetooth != null && btConnected) {
+                    try { bluetooth.sendMove(from, to, ChessEngine.abs(piece) == ChessEngine.PAWN && ((to >> 3) == 0 || (to >> 3) == 7) ? ChessEngine.QUEEN : 0); }
+                    catch (Exception e) { message = "Bluetooth send failed"; }
+                }
                 if (engine.status() != 0) { clock.stop(engine.turn); clockTicker = false; }
                 animate(from, to, piece);
             }
