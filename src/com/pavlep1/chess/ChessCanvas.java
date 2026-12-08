@@ -213,7 +213,7 @@ final class ChessCanvas extends Canvas {
             g.fillArc(cx - unit * 2, y + unit, unit * 4, unit * 4, 0, 360);
             g.setColor(edge);
             g.fillArc(cx + unit / 2, y + unit * 2, unit, unit, 0, 360);
-        } else if (type == BISHOP) {
+        } else if (type == ChessEngine.BISHOP) {
             g.fillArc(cx - unit * 2, y + unit, unit * 4, unit * 4, 0, 360);
             g.fillTriangle(cx - unit * 2, y + cell / 2,
                     cx + unit * 2, y + cell / 2, cx, y + unit * 2);
