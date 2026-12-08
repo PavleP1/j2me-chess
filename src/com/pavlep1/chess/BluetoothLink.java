@@ -2,8 +2,13 @@ package com.pavlep1.chess;
 
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
+import java.util.Vector;
 import javax.bluetooth.DiscoveryAgent;
+import javax.bluetooth.DiscoveryListener;
+import javax.bluetooth.DeviceClass;
 import javax.bluetooth.LocalDevice;
+import javax.bluetooth.RemoteDevice;
+import javax.bluetooth.ServiceRecord;
 import javax.bluetooth.UUID;
 import javax.microedition.io.Connector;
 import javax.microedition.io.StreamConnection;
@@ -13,12 +18,16 @@ import javax.microedition.io.StreamConnectionNotifier;
  * Optional JSR-82 Bluetooth Classic transport.
  * The phone must provide JSR-82 and RFCOMM (btspp) support.
  */
-final class BluetoothLink {
+final class BluetoothLink implements DiscoveryListener {
     static final String SERVICE_UUID = "6a2f4c7d8e9b4a1c9d0e112233445566";
     private StreamConnection connection;
     private StreamConnectionNotifier notifier;
     private DataInputStream input;
     private DataOutputStream output;
+    private final Vector foundDevices = new Vector();
+    private boolean inquiryFinished;
+    private boolean searchFinished;
+    private String discoveredUrl;
 
     String host() throws Exception {
         LocalDevice local = LocalDevice.getLocalDevice();
@@ -33,6 +42,50 @@ final class BluetoothLink {
     void join(String serviceUrl) throws Exception {
         connection = (StreamConnection) Connector.open(serviceUrl);
         openStreams();
+    }
+
+
+    void discoverAndJoin() throws Exception {
+        LocalDevice local = LocalDevice.getLocalDevice();
+        DiscoveryAgent agent = local.getDiscoveryAgent();
+        foundDevices.removeAllElements();
+        inquiryFinished = false;
+        if (!agent.startInquiry(DiscoveryAgent.GIAC, this))
+            throw new Exception("Bluetooth inquiry could not start");
+        while (!inquiryFinished) Thread.sleep(200);
+        int i;
+        for (i = 0; i < foundDevices.size(); i++) {
+            RemoteDevice device = (RemoteDevice) foundDevices.elementAt(i);
+            searchFinished = false;
+            discoveredUrl = null;
+            agent.searchServices(null, new UUID[] { new UUID(SERVICE_UUID, false) }, device, this);
+            while (!searchFinished) Thread.sleep(200);
+            if (discoveredUrl != null) {
+                join(discoveredUrl);
+                return;
+            }
+        }
+        throw new Exception("No J2ME Chess Bluetooth service found");
+    }
+
+    public void deviceDiscovered(RemoteDevice device, DeviceClass deviceClass) {
+        if (!foundDevices.contains(device)) foundDevices.addElement(device);
+    }
+
+    public void inquiryCompleted(int discoveryType) {
+        inquiryFinished = true;
+    }
+
+    public void servicesDiscovered(int transactionId, ServiceRecord[] records) {
+        int i;
+        for (i = 0; i < records.length; i++) {
+            String url = records[i].getConnectionURL(ServiceRecord.AUTHENTICATE_NOENCRYPT, false);
+            if (url != null) { discoveredUrl = url; break; }
+        }
+    }
+
+    public void serviceSearchCompleted(int transactionId, int responseCode) {
+        searchFinished = true;
     }
 
     private void openStreams() throws Exception {
