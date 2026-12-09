@@ -19,11 +19,11 @@ jobs:
           mkdir -p src/main/resources/com/pavlep1/chess
           base64 --decode assets/chess-pieces.png.b64 > src/main/resources/com/pavlep1/chess/pieces.png
           base64 --decode assets/app-icon.png.b64 > src/main/resources/com/pavlep1/chess/icon.png
-      - name: Set up Java
+            - name: Set up Java 8 (for Java ME compatible compile)
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '8'
           cache: maven
       - name: Compile project and resolve ProGuard
         run: mvn --batch-mode --no-transfer-progress package dependency:build-classpath -Dmdep.includeScope=runtime -Dmdep.outputFile=target/runtime-classpath.txt
