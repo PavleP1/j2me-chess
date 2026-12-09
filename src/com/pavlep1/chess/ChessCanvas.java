@@ -498,6 +498,9 @@ final class ChessCanvas extends Canvas {
             else if (isSelect(keyCode)) selectSquare();
         }
         repaint();
+        // Some Series 60 builds defer Canvas painting until another system
+        // event (for example, the display waking). Flush input feedback now.
+        try { serviceRepaints(); } catch (Throwable ignored) { }
     }
 
     private void startGame(boolean computer) {
@@ -651,14 +654,34 @@ final class ChessCanvas extends Canvas {
         }
     }
 
-    private void animate(int from, int to, int piece) {
-        // Moves appear immediately; repeated full-screen animation repaints
-        // made a single move painfully slow on real Series 60 hardware.
-        animating = false;
+    private void animate(final int from, final int to, final int piece) {
         lastFrom = from;
         lastTo = to;
-        repaint();
-        startComputerTurn();
+        animFrom = from;
+        animTo = to;
+        animPiece = piece;
+        animFrame = 0;
+        animating = true;
+
+        Thread animation = new Thread(new Runnable() {
+            public void run() {
+                int frame;
+                for (frame = 0; frame <= 8 && screen == SCREEN_GAME; frame++) {
+                    animFrame = frame;
+                    repaint();
+                    try { serviceRepaints(); } catch (Throwable ignored) { }
+                    if (frame < 8) {
+                        try { Thread.sleep(45); }
+                        catch (InterruptedException ignored) { }
+                    }
+                }
+                animating = false;
+                repaint();
+                try { serviceRepaints(); } catch (Throwable ignored) { }
+                startComputerTurn();
+            }
+        });
+        animation.start();
     }
 
 
@@ -707,6 +730,10 @@ final class ChessCanvas extends Canvas {
         Thread worker = new Thread(new Runnable() {
             public void run() {
                 Move move = ai.choose(engine.copy(), aiLevel);
+                // The search result is ready; pause briefly so the opponent
+                // appears to consider the position before making its move.
+                try { Thread.sleep(600); }
+                catch (InterruptedException ignored) { }
                 if (move != null && screen == SCREEN_GAME) {
                     int piece = engine.board[move.from];
                     lastMove = squareName(move.from) + "-" + squareName(move.to);
