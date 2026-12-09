@@ -18,6 +18,7 @@ jobs:
         run: |
           mkdir -p src/main/resources/com/pavlep1/chess
           base64 --decode assets/chess-pieces.png.b64 > src/main/resources/com/pavlep1/chess/pieces.png
+          base64 --decode assets/app-icon.png.b64 > src/main/resources/com/pavlep1/chess/icon.png
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -45,7 +46,8 @@ jobs:
           MIDlet-Name: J2ME Chess
           MIDlet-Version: 0.1.0
           MIDlet-Vendor: PavleP1
-          MIDlet-1: J2ME Chess,,com.pavlep1.chess.ChessMIDlet
+          MIDlet-1: J2ME Chess,/com/pavlep1/chess/icon.png,com.pavlep1.chess.ChessMIDlet
+          MIDlet-Icon: /com/pavlep1/chess/icon.png
           MIDlet-Jar-URL: j2me-chess.jar
           MIDlet-Jar-Size: ${JAR_SIZE}
           MicroEdition-Configuration: CLDC-1.1
@@ -54,6 +56,7 @@ jobs:
           EOF
           jar tf dist/j2me-chess.jar
           jar tf dist/j2me-chess.jar | grep -q 'com/pavlep1/chess/pieces.png'
+          jar tf dist/j2me-chess.jar | grep -q 'com/pavlep1/chess/icon.png'
       - name: Upload installable files
         uses: actions/upload-artifact@v4
         with:
