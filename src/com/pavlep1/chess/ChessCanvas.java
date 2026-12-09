@@ -53,6 +53,7 @@ final class ChessCanvas extends Canvas {
     private final ChessClock clock = new ChessClock(10);
     private final Vector moveHistory = new Vector();
     private boolean clockTicker;
+    private int clockTickerGeneration;
 
     private int animFrom = -1;
     private int animTo = -1;
@@ -82,6 +83,7 @@ final class ChessCanvas extends Canvas {
     void stop() {
         animating = false;
         clockTicker = false;
+        clockTickerGeneration++;
         clock.stop(engine.turn);
         if (bluetooth != null) bluetooth.close();
         btConnected = false;
@@ -89,6 +91,14 @@ final class ChessCanvas extends Canvas {
 
     protected void paint(Graphics g) {
         int w = getWidth(), h = getHeight();
+
+        // The one-second clock refresh is restricted to its own small strip.
+        // Do not redraw the 64 squares and all pieces just to change the clock.
+        if (screen == SCREEN_GAME && isClockOnlyClip(g, w, h)) {
+            drawClockOnly(g, w, h);
+            return;
+        }
+
         drawBackdrop(g, w, h);
         if (screen == SCREEN_MENU) drawMenu(g, w, h);
         else if (screen == SCREEN_SETTINGS) drawSettings(g, w, h);
@@ -96,6 +106,29 @@ final class ChessCanvas extends Canvas {
         else if (screen == SCREEN_TUTORIAL) drawTutorial(g, w, h);
         else if (screen == SCREEN_HISTORY) drawHistory(g, w, h);
         else drawGame(g, w, h);
+    }
+
+    private boolean isClockOnlyClip(Graphics g, int w, int h) {
+        int stripY = w > h ? h - 18 : 14;
+        int stripH = 18;
+        int cx = g.getClipX(), cy = g.getClipY();
+        int cr = cx + g.getClipWidth(), cb = cy + g.getClipHeight();
+        return cy >= stripY && cb <= stripY + stripH;
+    }
+
+    private void drawClockOnly(Graphics g, int w, int h) {
+        int stripY = w > h ? h - 18 : 14;
+        g.setColor(BACKGROUND);
+        g.fillRect(0, stripY, w, 18);
+        g.setColor(WHITE);
+        g.setFont(Font.getFont(Font.FACE_SYSTEM, Font.STYLE_PLAIN, Font.SIZE_SMALL));
+        if (w > h) {
+            g.drawString("W " + clock.display(1) + "   B " + clock.display(-1),
+                    w / 2, h - 2, Graphics.BOTTOM | Graphics.HCENTER);
+        } else {
+            g.drawString("W " + clock.display(1) + "   B " + clock.display(-1),
+                    w / 2, 16, Graphics.TOP | Graphics.HCENTER);
+        }
     }
 
     private void drawBackdrop(Graphics g, int w, int h) {
@@ -630,20 +663,36 @@ final class ChessCanvas extends Canvas {
 
 
     private void startClockTicker() {
+        // Never start a second ticker for the same match.
+        if (clockTicker) return;
         clockTicker = true;
+        final int tickerId = ++clockTickerGeneration;
         Thread ticker = new Thread(new Runnable() {
             public void run() {
-                while (clockTicker && screen == SCREEN_GAME) {
-                    try { Thread.sleep(1000); } catch (InterruptedException ignored) { }
-                    if (clockTicker && screen == SCREEN_GAME) {
+                while (clockTicker && tickerId == clockTickerGeneration
+                        && screen == SCREEN_GAME) {
+                    try { Thread.sleep(1000); }
+                    catch (InterruptedException ignored) { }
+                    if (clockTicker && tickerId == clockTickerGeneration
+                            && screen == SCREEN_GAME) {
                         clock.tick(engine.turn);
                         if (clock.expired(engine.turn)) {
                             clock.stop(engine.turn);
-                            message = engine.turn == 1 ? tr("White ran out of time", "Beli je izgubio na vremenu") : tr("Black ran out of time", "Crni je izgubio na vremenu");
+                            message = engine.turn == 1
+                                    ? tr("White ran out of time", "Beli je izgubio na vremenu")
+                                    : tr("Black ran out of time", "Crni je izgubio na vremenu");
                             recordResult(-engine.turn);
                             clockTicker = false;
+                            clockTickerGeneration++;
+                            repaint();
+                        } else {
+                            // Only repaint the clock strip, not the chessboard.
+                            if (getWidth() > getHeight()) {
+                                repaint(0, getHeight() - 18, getWidth(), 18);
+                            } else {
+                                repaint(0, 14, getWidth(), 18);
+                            }
                         }
-                        repaint();
                     }
                 }
             }
