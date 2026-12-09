@@ -65,6 +65,18 @@ final class ChessCanvas extends Canvas {
     ChessCanvas(ChessMIDlet midlet) {
         this.midlet = midlet;
         setFullScreenMode(true);
+        PieceArt.loadAsync(new Runnable() {
+            public void run() { repaint(); }
+        });
+    }
+
+    protected void showNotify() {
+        // Refresh the complete canvas when Series 60 wakes from screen timeout.
+        repaint();
+    }
+
+    protected void sizeChanged(int w, int h) {
+        repaint();
     }
 
     void stop() {
