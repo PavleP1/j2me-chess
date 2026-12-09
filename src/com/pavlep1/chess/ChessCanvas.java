@@ -87,12 +87,8 @@ final class ChessCanvas extends Canvas {
     }
 
     private void drawBackdrop(Graphics g, int w, int h) {
-        int y;
-        for (y = 0; y < h; y += 4) {
-            int shade = 13 + (y * 13 / Math.max(1, h));
-            g.setColor((shade << 16) | ((shade + 3) << 8) | (shade + 9));
-            g.fillRect(0, y, w, 4);
-        }
+        g.setColor(BACKGROUND);
+        g.fillRect(0, 0, w, h);
         g.setColor(0x303B49);
         g.drawLine(0, 0, w - 1, 0);
         g.setColor(0x090C11);
@@ -253,10 +249,10 @@ final class ChessCanvas extends Canvas {
         int boardSize;
         int x0, y0, cell;
         if (landscape) {
-            boardSize = Math.min(h - 34, w - 112);
-            if (boardSize > h - 30) boardSize = h - 30;
-            x0 = 4;
-            y0 = (h - boardSize) / 2;
+            // E72 is 320x240: use almost the full short edge for a legible board.
+            boardSize = Math.min(h - 32, w - 16);
+            x0 = (w - boardSize) / 2;
+            y0 = 20;
         } else {
             boardSize = Math.min(w - 8, h - 58);
             x0 = (w - boardSize) / 2;
@@ -316,21 +312,10 @@ final class ChessCanvas extends Canvas {
         g.setColor(WHITE);
         g.setFont(Font.getFont(Font.FACE_SYSTEM, Font.STYLE_BOLD, Font.SIZE_SMALL));
         if (landscape) {
-            int infoX = x0 + boardSize + 7;
-            g.drawString(message, infoX, Math.max(5, y0 + 8), Graphics.TOP);
             g.setFont(Font.getFont(Font.FACE_SYSTEM, Font.STYLE_PLAIN, Font.SIZE_SMALL));
-            g.drawString(engine.turn == 1 ? "WHITE" : "BLACK",
-                    infoX, y0 + 30, Graphics.TOP);
-            g.drawString("5: move", infoX, y0 + 58, Graphics.TOP);
-            g.drawString("0: menu", infoX, y0 + 74, Graphics.TOP);
-            g.drawString("*: theme", infoX, y0 + 90, Graphics.TOP);
-            g.drawString("2/4/6/8 move", infoX, y0 + 108, Graphics.TOP);
-            g.drawString("7: undo  9: hint", infoX, y0 + 126, Graphics.TOP);
-            g.drawString("1: save  3: load  V: history", infoX, y0 + 142, Graphics.TOP);
-            if (lastMove.length() > 0) g.drawString(lastMove, infoX, y0 + 144, Graphics.TOP);
-            g.drawString("W " + clock.display(1), infoX, y0 + 162, Graphics.TOP);
-            g.drawString("B " + clock.display(-1), infoX, y0 + 178, Graphics.TOP);
-            if (aiThinking) g.drawString("AI thinking...", infoX, y0 + 162, Graphics.TOP);
+            g.drawString(message, w / 2, 2, Graphics.TOP | Graphics.HCENTER);
+            g.drawString("W " + clock.display(1) + "   B " + clock.display(-1),
+                    w / 2, h - 2, Graphics.BOTTOM | Graphics.HCENTER);
         } else {
             g.drawString(message, w / 2, 2, Graphics.TOP | Graphics.HCENTER);
             g.setFont(Font.getFont(Font.FACE_SYSTEM, Font.STYLE_PLAIN, Font.SIZE_SMALL));
@@ -343,34 +328,15 @@ final class ChessCanvas extends Canvas {
     }
 
     private void drawBoardFrame(Graphics g, int x, int y, int size) {
-        g.setColor(0x070A0E);
-        g.fillRoundRect(x - 6, y - 6, size + 12, size + 12, 10, 10);
-        g.setColor(themeIndex == 1 ? 0xB8864B : 0xC5A56B);
-        g.fillRoundRect(x - 4, y - 4, size + 8, size + 8, 8, 8);
-        g.setColor(themeIndex == 1 ? 0x4B2D1B : 0x29313D);
-        g.fillRoundRect(x - 2, y - 2, size + 4, size + 4, 6, 6);
-        g.setColor(themeIndex == 1 ? 0xE2BC7A : 0x75869A);
-        g.drawRect(x - 2, y - 2, size + 3, size + 3);
+        g.setColor(0x171B22);
+        g.fillRect(x - 2, y - 2, size + 4, size + 4);
+        g.setColor(themeIndex == 1 ? 0xB8864B : 0x75869A);
+        g.drawRect(x - 1, y - 1, size + 1, size + 1);
     }
 
     private void drawBoardSquare(Graphics g, int x, int y, int cell, boolean light) {
-        int base = light ? lightSquare() : darkSquare();
-        g.setColor(base);
+        g.setColor(light ? lightSquare() : darkSquare());
         g.fillRect(x, y, cell, cell);
-        if (themeIndex == 1) {
-            g.setColor(light ? 0xF1D7AC : 0x9A6843);
-            g.drawLine(x + 2, y + cell / 3, x + cell - 3, y + cell / 3);
-            g.drawLine(x + 2, y + (cell * 2) / 3, x + cell - 3, y + (cell * 2) / 3);
-        } else {
-            g.setColor(light ? 0xE9EEF4 : 0x71869B);
-            g.drawLine(x + 1, y + 1, x + cell - 2, y + 1);
-        }
-        g.setColor(light ? 0xF4E5C8 : 0x8195A9);
-        g.drawLine(x, y, x + cell - 1, y);
-        g.drawLine(x, y, x, y + cell - 1);
-        g.setColor(light ? 0xA6AAB0 : 0x26394B);
-        g.drawLine(x + 1, y + cell - 1, x + cell - 1, y + cell - 1);
-        g.drawLine(x + cell - 1, y + 1, x + cell - 1, y + cell - 1);
     }
 
     private void drawPiece(Graphics g, int piece, int x, int y, int cell) {
@@ -401,18 +367,7 @@ final class ChessCanvas extends Canvas {
     }
 
     private void drawMoveRipple(Graphics g, int x0, int y0, int cell) {
-        int file = animTo & 7, rank = animTo >> 3;
-        if (boardFlipped) { file = 7 - file; rank = 7 - rank; }
-        int cx = x0 + file * cell + cell / 2;
-        int cy = y0 + (7 - rank) * cell + cell / 2;
-        int radius = 3 + animFrame * 2;
-        g.setColor(0xE7C477);
-        g.drawArc(cx - radius, cy - radius, radius * 2, radius * 2, 0, 360);
-        if (animFrame > 3) {
-            g.setColor(0x9C7846);
-            g.drawArc(cx - radius + 3, cy - radius + 3,
-                    (radius - 3) * 2, (radius - 3) * 2, 0, 360);
-        }
+        // Disabled on low-power Java ME hardware.
     }
 
     private void drawCheckMarker(Graphics g, int x0, int y0, int cell) {
@@ -652,27 +607,13 @@ final class ChessCanvas extends Canvas {
     }
 
     private void animate(int from, int to, int piece) {
-        animFrom = from;
-        animTo = to;
-        animPiece = piece;
-        animFrame = 0;
+        // Moves appear immediately; repeated full-screen animation repaints
+        // made a single move painfully slow on real Series 60 hardware.
+        animating = false;
         lastFrom = from;
         lastTo = to;
-        animating = true;
-        Thread worker = new Thread(new Runnable() {
-            public void run() {
-                int frame;
-                for (frame = 1; frame <= 12 && animating; frame++) {
-                    animFrame = frame;
-                    repaint();
-                    try { Thread.sleep(28); } catch (InterruptedException ignored) { }
-                }
-                animating = false;
-                repaint();
-                startComputerTurn();
-            }
-        });
-        worker.start();
+        repaint();
+        startComputerTurn();
     }
 
 
