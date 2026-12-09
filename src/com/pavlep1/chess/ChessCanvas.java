@@ -94,10 +94,7 @@ final class ChessCanvas extends Canvas {
 
         // The one-second clock refresh is restricted to its own small strip.
         // Do not redraw the 64 squares and all pieces just to change the clock.
-        if (screen == SCREEN_GAME && isClockOnlyClip(g, w, h)) {
-            drawClockOnly(g, w, h);
-            return;
-        }
+        g.setClip(0, 0, w, h);
 
         drawBackdrop(g, w, h);
         if (screen == SCREEN_MENU) drawMenu(g, w, h);
@@ -710,11 +707,7 @@ final class ChessCanvas extends Canvas {
                             repaint();
                         } else {
                             // Only repaint the clock strip, not the chessboard.
-                            if (getWidth() > getHeight()) {
-                                repaint(0, getHeight() - 18, getWidth(), 18);
-                            } else {
-                                repaint(0, 14, getWidth(), 18);
-                            }
+                            repaint();
                         }
                     }
                 }
