@@ -12,26 +12,34 @@ final class PieceArt {
 
     private PieceArt() { }
 
-    static synchronized void loadAsync(final Runnable repaintWhenReady) {
+    static synchronized void loadAsync(Runnable repaintWhenReady) {
         if (sheet != null || loading || attempted) return;
         loading = true;
-        Thread loader = new Thread(new Runnable() {
-            public void run() {
-                Image loaded = null;
-                try {
-                    loaded = Image.createImage("/com/pavlep1/chess/pieces.png");
-                } catch (Throwable ignored) {
-                    // Built-in vector pieces remain available if the PNG is missing.
-                }
-                synchronized (PieceArt.class) {
-                    sheet = loaded;
-                    attempted = true;
-                    loading = false;
-                }
-                if (repaintWhenReady != null) repaintWhenReady.run();
-            }
-        });
+        loaderCallback = repaintWhenReady;
+        Thread loader = new Thread(new PieceLoader());
         loader.start();
+    }
+
+    private static Runnable loaderCallback;
+
+    private static final class PieceLoader implements Runnable {
+        public void run() {
+            Image loaded = null;
+            try {
+                loaded = Image.createImage("/com/pavlep1/chess/pieces.png");
+            } catch (Throwable ignored) {
+                // Vector pieces remain available if the PNG is missing.
+            }
+            Runnable callback;
+            synchronized (PieceArt.class) {
+                sheet = loaded;
+                attempted = true;
+                loading = false;
+                callback = loaderCallback;
+                loaderCallback = null;
+            }
+            if (callback != null) callback.run();
+        }
     }
 
     static void draw(Graphics g, int piece, int x, int y, int cell, int lift) {
