@@ -62,7 +62,8 @@
               <MIDlet-Name>J2ME Chess</MIDlet-Name>
               <MIDlet-Version>0.1.0</MIDlet-Version>
               <MIDlet-Vendor>PavleP1</MIDlet-Vendor>
-              <MIDlet-1>J2ME Chess,,com.pavlep1.chess.ChessMIDlet</MIDlet-1>
+              <MIDlet-1>J2ME Chess,/com/pavlep1/chess/icon.png,com.pavlep1.chess.ChessMIDlet</MIDlet-1>
+              <MIDlet-Icon>/com/pavlep1/chess/icon.png</MIDlet-Icon>
               <MicroEdition-Configuration>CLDC-1.1</MicroEdition-Configuration>
               <MicroEdition-Profile>MIDP-2.0</MicroEdition-Profile>
               <MIDlet-Permissions>javax.microedition.io.Connector.bluetooth.client, javax.microedition.io.Connector.bluetooth.server</MIDlet-Permissions>
