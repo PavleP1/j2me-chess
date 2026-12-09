@@ -19,7 +19,7 @@ jobs:
           mkdir -p src/main/resources/com/pavlep1/chess
           base64 --decode assets/chess-pieces.png.b64 > src/main/resources/com/pavlep1/chess/pieces.png
           base64 --decode assets/app-icon.png.b64 > src/main/resources/com/pavlep1/chess/icon.png
-                  - name: Set up Java 8 (for Java ME compatible compile)
+      - name: Set up Java 8 (for Java ME compatible compile)
         uses: actions/setup-java@v4
         with:
           distribution: temurin
