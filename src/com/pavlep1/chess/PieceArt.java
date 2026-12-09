@@ -6,16 +6,19 @@ import javax.microedition.lcdui.game.Sprite;
 
 /** Loads piece artwork off the Canvas paint thread for older Nokia devices. */
 final class PieceArt {
+    private static final Object LOCK = new Object();
     private static Image sheet;
     private static boolean loading;
     private static boolean attempted;
 
     private PieceArt() { }
 
-    static synchronized void loadAsync(Runnable repaintWhenReady) {
-        if (sheet != null || loading || attempted) return;
-        loading = true;
-        loaderCallback = repaintWhenReady;
+    static void loadAsync(Runnable repaintWhenReady) {
+        synchronized (LOCK) {
+            if (sheet != null || loading || attempted) return;
+            loading = true;
+            loaderCallback = repaintWhenReady;
+        }
         Thread loader = new Thread(new PieceLoader());
         loader.start();
     }
@@ -30,8 +33,9 @@ final class PieceArt {
             } catch (Throwable ignored) {
                 // Vector pieces remain available if the PNG is missing.
             }
+
             Runnable callback;
-            synchronized (PieceArt.class) {
+            synchronized (LOCK) {
                 sheet = loaded;
                 attempted = true;
                 loading = false;
