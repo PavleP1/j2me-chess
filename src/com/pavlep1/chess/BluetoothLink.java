@@ -110,7 +110,7 @@ final class BluetoothLink implements DiscoveryListener {
         if (input == null) throw new IllegalStateException("Bluetooth is not connected");
         String packet = input.readUTF();
         String[] fields = split(packet);
-        if (fields.length != 4 || !"M".equals(fields[0]))
+                if (fields.length == 4 && "F".equals(fields[0])) return new int[] { -1, 0, 0 };
             throw new Exception("Invalid chess packet");
         int[] move = new int[3];
         move[0] = Integer.parseInt(fields[1]);
