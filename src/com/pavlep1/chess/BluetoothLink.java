@@ -100,11 +100,11 @@ final class BluetoothLink implements DiscoveryListener {
         output = connection.openDataOutputStream();
     }
 
-    synchronized void sendMove(int from, int to, int promotion) throws Exception {
+        synchronized void sendFlag() throws Exception {
         if (output == null) throw new IllegalStateException("Bluetooth is not connected");
-        output.writeUTF("M|" + from + "|" + to + "|" + promotion);
+        output.writeUTF("F|0|0|0");
         output.flush();
-    }
+        }
 
     int[] receiveMove() throws Exception {
         if (input == null) throw new IllegalStateException("Bluetooth is not connected");
