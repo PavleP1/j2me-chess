@@ -120,10 +120,10 @@ final class ChessCanvas extends Canvas {
         g.setColor(WHITE);
         g.setFont(Font.getFont(Font.FACE_SYSTEM, Font.STYLE_PLAIN, Font.SIZE_SMALL));
         if (w > h) {
-            g.drawString("W " + clock.display(1) + "   B " + clock.display(-1),
+            g.drawString(vsBluetooth && btLocalSide != 1 ? "CLOCK ON HOST" : "W " + clock.display(1) + "   B " + clock.display(-1),
                     w / 2, h - 2, Graphics.BOTTOM | Graphics.HCENTER);
         } else {
-            g.drawString("W " + clock.display(1) + "   B " + clock.display(-1),
+            g.drawString(vsBluetooth && btLocalSide != 1 ? "CLOCK ON HOST" : "W " + clock.display(1) + "   B " + clock.display(-1),
                     w / 2, 16, Graphics.TOP | Graphics.HCENTER);
         }
     }
@@ -356,12 +356,12 @@ final class ChessCanvas extends Canvas {
         if (landscape) {
             g.setFont(Font.getFont(Font.FACE_SYSTEM, Font.STYLE_PLAIN, Font.SIZE_SMALL));
             g.drawString(message, w / 2, 2, Graphics.TOP | Graphics.HCENTER);
-            g.drawString("W " + clock.display(1) + "   B " + clock.display(-1),
+            g.drawString(vsBluetooth && btLocalSide != 1 ? "CLOCK ON HOST" : "W " + clock.display(1) + "   B " + clock.display(-1),
                     w / 2, h - 2, Graphics.BOTTOM | Graphics.HCENTER);
         } else {
             g.drawString(message, w / 2, 2, Graphics.TOP | Graphics.HCENTER);
             g.setFont(Font.getFont(Font.FACE_SYSTEM, Font.STYLE_PLAIN, Font.SIZE_SMALL));
-            g.drawString("W " + clock.display(1) + "   B " + clock.display(-1), w / 2, 16, Graphics.TOP | Graphics.HCENTER);
+            g.drawString(vsBluetooth && btLocalSide != 1 ? "CLOCK ON HOST" : "W " + clock.display(1) + "   B " + clock.display(-1), w / 2, 16, Graphics.TOP | Graphics.HCENTER);
             g.drawString("7: undo 9: hint 1: save 3: load V: history", w / 2, h - 17,
                     Graphics.BOTTOM | Graphics.HCENTER);
             g.drawString(engine.turn == 1 ? "WHITE TO MOVE" : "BLACK TO MOVE",
@@ -556,7 +556,7 @@ final class ChessCanvas extends Canvas {
                         }
                         lastMove = squareName(move[0]) + "-" + squareName(move[1]);
                         addHistory(lastMove);
-                        clock.movePlayed(engine.turn);
+                        if (!vsBluetooth || btLocalSide == 1) clock.movePlayed(engine.turn);
                         playMoveSound();
                         updateStatus();
                         if (engine.status() != 0) { clock.stop(engine.turn); clockTicker = false; }
@@ -606,7 +606,7 @@ final class ChessCanvas extends Canvas {
                         }
                         lastMove = squareName(move[0]) + "-" + squareName(move[1]);
                         addHistory(lastMove);
-                        clock.movePlayed(engine.turn);
+                        if (!vsBluetooth || btLocalSide == 1) clock.movePlayed(engine.turn);
                         playMoveSound();
                         updateStatus();
                         animate(move[0], move[1], engine.board[move[1]]);
@@ -641,7 +641,7 @@ final class ChessCanvas extends Canvas {
             if (engine.play(from, to)) {
                 lastMove = squareName(from) + "-" + squareName(to);
                 moveHistory.addElement(lastMove);
-                clock.movePlayed(engine.turn);
+                if (!vsBluetooth || btLocalSide == 1) clock.movePlayed(engine.turn);
                 playMoveSound();
                 origin = -1;
                 targets.removeAllElements();
@@ -756,7 +756,7 @@ final class ChessCanvas extends Canvas {
                     lastMove = squareName(move.from) + "-" + squareName(move.to);
                     engine.play(move);
                     moveHistory.addElement(lastMove);
-                    clock.movePlayed(engine.turn);
+                    if (!vsBluetooth || btLocalSide == 1) clock.movePlayed(engine.turn);
                     playMoveSound();
                     updateStatus();
                     if (engine.status() != 0) { clock.stop(engine.turn); clockTicker = false; }
@@ -787,7 +787,7 @@ final class ChessCanvas extends Canvas {
             if (vsComputer && engine.turn == 1 && moveHistory.size() > 0) moveHistory.removeElementAt(moveHistory.size() - 1);
             lastMove = moveHistory.size() > 0 ? (String) moveHistory.lastElement() : "";
             aiThinking = false;
-            clock.movePlayed(engine.turn);
+            if (!vsBluetooth || btLocalSide == 1) clock.movePlayed(engine.turn);
             updateStatus();
         }
     }
