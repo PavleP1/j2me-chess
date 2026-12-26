@@ -602,6 +602,7 @@ final class ChessCanvas extends Canvas {
                     repaint();
                     while (screen == SCREEN_GAME && bluetooth == link) {
                         int[] move = link.receiveMove();
+                        if (resultRecorded) break;
                         if (move[0] == -2) {
                             message = move[1] == 1 ? "White wins on time" : "Black wins on time";
                             recordResult(move[1]);
