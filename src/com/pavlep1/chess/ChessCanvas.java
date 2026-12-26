@@ -527,6 +527,9 @@ final class ChessCanvas extends Canvas {
 
     private void startBluetoothHost() {
         startGame(false);
+        clock.stop(engine.turn);
+        clockTicker = false;
+        clockTickerGeneration++;
         vsBluetooth = true;
         btLocalSide = 1;
         btConnected = false;
@@ -537,11 +540,15 @@ final class ChessCanvas extends Canvas {
             public void run() {
                 try {
                     String address = link.host();
+                    clock.reset(clockMinutes);
+                    clock.start();
+                    startClockTicker();
                     btConnected = true;
                     message = "Android connected " + address;
                     repaint();
                     while (screen == SCREEN_GAME && bluetooth == link) {
                         int[] move = link.receiveMove();
+                        if (resultRecorded) break;
                         if (move[0] == -2) {
                             message = move[1] == 1 ? "White wins on time" : "Black wins on time";
                             recordResult(move[1]);
@@ -577,6 +584,9 @@ final class ChessCanvas extends Canvas {
 
     private void startBluetoothJoin() {
         startGame(false);
+        clock.stop(engine.turn);
+        clockTicker = false;
+        clockTickerGeneration++;
         vsBluetooth = true;
         btLocalSide = -1;
         btConnected = false;
