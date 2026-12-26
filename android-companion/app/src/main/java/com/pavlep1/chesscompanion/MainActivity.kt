@@ -39,7 +39,7 @@ class MainActivity : Activity() {
     private var output: DataOutputStream? = null
     private var selected = -1
     private var gameOver = false
-    private var connected = false
+    @Volatile private var connected = false
 
     private lateinit var status: TextView
     private lateinit var devicePicker: Spinner
