@@ -45,11 +45,15 @@ The main menu offers Play vs computer, Two players, Bluetooth host, Bluetooth jo
 4. In the Android companion, enter the Nokia Bluetooth MAC address and tap Connect to Nokia. For Nokia-to-Nokia play, choose Bluetooth join on the second phone; it searches for the host automatically.
 5. The companion uses the same RFCOMM service UUID and Java modified-UTF packet format as the MIDlet. A move packet is M|from|to|promotion, where squares are numbered a1=0 through h8=63.
 
-The Android companion includes a playable chessboard and the same move rules as the Nokia game. In Bluetooth mode, the Nokia host plays White and Android plays Black. Both sides start from the standard position; the Android board waits for the Nokia's first move before enabling Black's turn. Bluetooth support requires JSR-82 on the Nokia; many Java ME phones do not include it. The JSR-82 API dependency in Maven is compile-time only and is not bundled into the phone JAR.
+The Android companion includes a responsive chessboard, large touch controls, paired-device selection and the same RFCOMM service UUID and modified-UTF packet framing as the Nokia game. The board uses the available screen area, so it grows on tablets and tabletop-sized displays while staying square on phones. The main actions use large, labelled buttons for easier operation.
+
+In Bluetooth mode, the Nokia host plays White and Android plays Black. Both sides start from the standard position; Android waits for the Nokia's first move before enabling Black's turn. The Nokia host is the single authority for both chess clocks: the joining device does not independently declare a timeout. When the host clock expires it sends a timeout result packet to the other device. This prevents slightly different device clocks from awarding contradictory results. A real Bluetooth stream disconnect is reported separately from a chess-clock timeout.
+
+The packet format is shared across Nokia and Android: `M|from|to|promotion` for moves and `T|winner` for a host timeout result. Bluetooth support requires JSR-82 on the Nokia; many Java ME phones do not include it. The JSR-82 API dependency in Maven is compile-time only and is not bundled into the phone JAR.
 
 ## Build
 
-GitHub Actions compiles the MIDlet, runs ProGuard and Java ME preverification, and publishes the JAR and JAD as downloadable artifacts.
+GitHub Actions compiles the MIDlet, runs ProGuard and Java ME preverification, and publishes the JAR and JAD as downloadable artifacts. A separate Android workflow builds the companion APK from `android-companion`.
 
 ## Compatibility and testing
 
