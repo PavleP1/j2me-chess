@@ -428,6 +428,13 @@ class MainActivity : Activity() {
             val left = (width - size) / 2f
             val top = (height - size) / 2f
             val cell = size / 8f
+            val legalTargets = HashSet<Int>()
+            if (selected >= 0) {
+                val moves = engine.legalMovesFrom(selected)
+                for (i in 0 until moves.size) {
+                    legalTargets.add((moves.elementAt(i) as Move).to)
+                }
+            }
 
             for (row in 0..7) {
                 for (file in 0..7) {
@@ -441,9 +448,7 @@ class MainActivity : Activity() {
                     if (square == selected) {
                         squarePaint.color = 0xAAE6C34A.toInt()
                         canvas.drawRect(x, y, x + cell, y + cell, squarePaint)
-                    } else if (selected >= 0 && engine.legalMovesFrom(selected).any {
-                            (it as Move).to == square
-                        }) {
+                    } else if (square in legalTargets) {
                         markerPaint.color = 0xAA287A48.toInt()
                         canvas.drawCircle(x + cell / 2, y + cell / 2,
                             cell * 0.13f, markerPaint)
