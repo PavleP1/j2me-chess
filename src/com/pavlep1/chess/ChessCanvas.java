@@ -542,6 +542,13 @@ final class ChessCanvas extends Canvas {
                     repaint();
                     while (screen == SCREEN_GAME && bluetooth == link) {
                         int[] move = link.receiveMove();
+                        if (move[0] == -2) {
+                            message = move[1] == 1 ? "White wins on time" : "Black wins on time";
+                            recordResult(move[1]);
+                            repaint();
+                            break;
+                        }
+                        if (move[0] == -1) continue;
                         if (engine.turn != -btLocalSide || !engine.play(move[0], move[1])) {
                             message = "Rejected remote move";
                             repaint();
@@ -585,6 +592,13 @@ final class ChessCanvas extends Canvas {
                     repaint();
                     while (screen == SCREEN_GAME && bluetooth == link) {
                         int[] move = link.receiveMove();
+                        if (move[0] == -2) {
+                            message = move[1] == 1 ? "White wins on time" : "Black wins on time";
+                            recordResult(move[1]);
+                            repaint();
+                            break;
+                        }
+                        if (move[0] == -1) continue;
                         if (engine.turn != -btLocalSide || !engine.play(move[0], move[1])) {
                             message = "Rejected remote move";
                             repaint();
@@ -695,18 +709,28 @@ final class ChessCanvas extends Canvas {
                     catch (InterruptedException ignored) { }
                     if (clockTicker && tickerId == clockTickerGeneration
                             && screen == SCREEN_GAME) {
-                        clock.tick(engine.turn);
-                        if (clock.expired(engine.turn)) {
-                            clock.stop(engine.turn);
-                            message = engine.turn == 1
-                                    ? tr("White ran out of time", "Beli je izgubio na vremenu")
-                                    : tr("Black ran out of time", "Crni je izgubio na vremenu");
-                            recordResult(-engine.turn);
-                            clockTicker = false;
-                            clockTickerGeneration++;
-                            repaint();
+                        // In Bluetooth games the Nokia host owns both clocks.
+                        // A joining device must never independently adjudicate a timeout.
+                        if (!vsBluetooth || btLocalSide == 1) {
+                            clock.tick(engine.turn);
+                            if (clock.expired(engine.turn)) {
+                                clock.stop(engine.turn);
+                                message = engine.turn == 1
+                                        ? tr("White ran out of time", "Beli je izgubio na vremenu")
+                                        : tr("Black ran out of time", "Crni je izgubio na vremenu");
+                                if (vsBluetooth && bluetooth != null && btConnected) {
+                                    try { bluetooth.sendTimeout(-engine.turn); }
+                                    catch (Exception ignored) { }
+                                }
+                                recordResult(-engine.turn);
+                                clockTicker = false;
+                                clockTickerGeneration++;
+                                repaint();
+                            } else {
+                                // Only repaint the clock strip, not the chessboard.
+                                repaint();
+                            }
                         } else {
-                            // Only repaint the clock strip, not the chessboard.
                             repaint();
                         }
                     }
